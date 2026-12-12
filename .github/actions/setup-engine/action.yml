@@ -7,7 +7,18 @@ inputs:
 runs:
   using: composite
   steps:
-    - uses: actions/setup-node@v7
+    - name: Set up Node
+      id: node
+      continue-on-error: true
+      uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: engine/package-lock.json
+
+    - name: Set up Node (second try)
+      if: steps.node.outcome == 'failure'
+      uses: actions/setup-node@v7
       with:
         node-version: 22
         cache: npm
@@ -16,7 +27,7 @@ runs:
     - name: Install packages
       shell: bash
       working-directory: engine
-      run: npm ci --no-audit --no-fund --loglevel=error
+      run: bash "$GITHUB_WORKSPACE/tools/retry.sh" "npm ci" npm ci --no-audit --no-fund --loglevel=error
 
     - name: Restore render browser
       if: inputs.browser == 'true'
@@ -29,4 +40,4 @@ runs:
       if: inputs.browser == 'true'
       shell: bash
       working-directory: engine
-      run: npx remotion browser ensure
+      run: bash "$GITHUB_WORKSPACE/tools/retry.sh" "Render browser" npx remotion browser ensure
