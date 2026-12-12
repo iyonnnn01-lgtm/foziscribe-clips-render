@@ -1,7 +1,7 @@
 name: Render
 run-name: Render ${{ inputs.targets || github.ref_name }}
 
-# Renders a short in parallel: plan -> N chunk jobs + audio job (all at once) -> merge.
+# Renders a short in parallel: plan -> N chunk jobs (frames + audio of their own range, all at once) -> merge.
 #
 # Two ways to start it:
 #   1. Push a branch named  render/<slug>  (this is what the foziscribe-Clips plugin flow does).
@@ -28,6 +28,9 @@ on:
       gl:
         description: "OpenGL backend. swangle = software GL, right for runners without a GPU."
         default: swangle
+      timeout_s:
+        description: "Seconds a frame may take to get ready (delayRender timeout). 3D scenes on software GL are slow."
+        default: "180"
       master:
         description: "Master the loudness to -14 LUFS"
         type: boolean
@@ -57,6 +60,7 @@ env:
   CRF: ${{ inputs.crf || '23' }}
   TABS: ${{ inputs.tabs || '2' }}
   GL: ${{ inputs.gl || 'swangle' }}
+  TIMEOUT_S: ${{ inputs.timeout_s || '180' }}
   MASTER: ${{ github.event_name == 'workflow_dispatch' && inputs.master == false && 'false' || 'true' }}
   RETENTION: ${{ inputs.retention_days || '7' }}
 
@@ -95,9 +99,9 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           set +e
-          npx remotion render "$COMP" "out/chunk-$NAME.mp4" \
-            --codec=h264 --crf="$CRF" --frames="$RANGE" --muted \
-            --gl="$GL" --concurrency="$TABS" 2>&1 | tee render.log
+          npx remotion render "$COMP" "out/chunk-$NAME.mkv" \
+            --codec=h264-mkv --audio-codec=pcm-16 --crf="$CRF" --frames="$RANGE" \
+            --gl="$GL" --concurrency="$TABS" --timeout=$((TIMEOUT_S * 1000)) 2>&1 | tee render.log
           code=${PIPESTATUS[0]}
           if [ "$code" -ne 0 ]; then
             # Put the end of the log in an annotation, so the cause shows without opening the raw log.
@@ -107,37 +111,13 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: chunk-${{ matrix.slug }}-${{ matrix.name }}
-          path: engine/out/chunk-${{ matrix.name }}.mp4
-          retention-days: 1
-          compression-level: 0
-
-  audio:
-    name: Audio ${{ matrix.slug }}
-    needs: plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        include: ${{ fromJSON(needs.plan.outputs.targets) }}
-    steps:
-      - uses: actions/checkout@v7
-      - uses: ./.github/actions/setup-engine
-      - name: Render the soundtrack
-        working-directory: engine
-        env:
-          COMP: ${{ matrix.comp }}
-        run: npx remotion render "$COMP" out/audio.wav --codec=wav --gl="$GL"
-      - uses: actions/upload-artifact@v7
-        with:
-          name: audio-${{ matrix.slug }}
-          path: engine/out/audio.wav
+          path: engine/out/chunk-${{ matrix.name }}.mkv
           retention-days: 1
           compression-level: 0
 
   merge:
     name: Merge ${{ matrix.slug }}
-    needs: [plan, chunks, audio]
+    needs: [plan, chunks]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     permissions:
@@ -156,10 +136,6 @@ jobs:
           pattern: chunk-${{ matrix.slug }}-[0-9][0-9][0-9]
           path: engine/out/chunks
           merge-multiple: true
-      - uses: actions/download-artifact@v8
-        with:
-          name: audio-${{ matrix.slug }}
-          path: engine/out
       - name: Join, check and master
         working-directory: engine
         env:
