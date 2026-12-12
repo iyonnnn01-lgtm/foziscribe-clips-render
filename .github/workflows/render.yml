@@ -93,10 +93,17 @@ jobs:
           COMP: ${{ matrix.comp }}
           RANGE: ${{ matrix.range }}
           NAME: ${{ matrix.name }}
-        run: >
-          npx remotion render "$COMP" "out/chunk-$NAME.mp4"
-          --codec=h264 --crf="$CRF" --frames="$RANGE" --muted
-          --gl="$GL" --concurrency="$TABS"
+        run: |
+          set +e
+          npx remotion render "$COMP" "out/chunk-$NAME.mp4" \
+            --codec=h264 --crf="$CRF" --frames="$RANGE" --muted \
+            --gl="$GL" --concurrency="$TABS" 2>&1 | tee render.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then
+            # Put the end of the log in an annotation, so the cause shows without opening the raw log.
+            echo "::error title=Render failed (exit $code)::$(tail -c 1800 render.log | tr '\n' '|' | tr -d '\r')"
+          fi
+          exit "$code"
       - uses: actions/upload-artifact@v7
         with:
           name: chunk-${{ matrix.slug }}-${{ matrix.name }}
