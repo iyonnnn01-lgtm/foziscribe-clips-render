@@ -1,0 +1,76 @@
+name: Contact sheets
+run-name: Contact sheets ${{ inputs.target }}
+
+# The self-check step of the plugin flow in the cloud: stills of one short, spread over parallel
+# runners, each making its own contact sheet image.
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: "Short slug or composition id"
+        required: true
+        default: water-tower
+      frames:
+        description: "Frame numbers, comma separated (example 0,30,95). Leave 'auto' for one frame every N frames."
+        default: auto
+      every:
+        description: "For 'auto': one still every this many frames"
+        default: "30"
+      per_sheet:
+        description: "Stills per sheet image (= per runner)"
+        default: "8"
+      gl:
+        description: "OpenGL backend"
+        default: swangle
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      comp: ${{ steps.batches.outputs.comp }}
+      matrix: ${{ steps.batches.outputs.matrix }}
+    env:
+      TARGET: ${{ inputs.target }}
+      GL: ${{ inputs.gl }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+      - id: plan
+        run: node tools/plan.mjs --targets "$TARGET" --chunks 1 --gl "$GL"
+      - id: batches
+        env:
+          TARGETS_JSON: ${{ steps.plan.outputs.targets }}
+          FRAMES: ${{ inputs.frames }}
+          EVERY: ${{ inputs.every }}
+          PER_SHEET: ${{ inputs.per_sheet }}
+        run: node tools/sheet-batches.mjs
+
+  sheets:
+    name: Sheet ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+      - name: Render the stills
+        working-directory: engine
+        env:
+          COMP: ${{ needs.plan.outputs.comp }}
+          FRAMES: ${{ matrix.frames }}
+          NAME: ${{ matrix.name }}
+          REMOTION_GL: ${{ inputs.gl }}
+        run: node scripts/sheet.mjs "$COMP" "$FRAMES" "out/sheet-$NAME.png" --cols=4
+      - uses: actions/upload-artifact@v7
+        with:
+          path: engine/out/sheet-${{ matrix.name }}.png
+          archive: false
+          retention-days: 7

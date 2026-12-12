@@ -1,0 +1,32 @@
+name: Set up the engine
+description: Node, npm packages (cached) and, if asked, Remotion's render browser (cached).
+inputs:
+  browser:
+    description: "Download Remotion's headless Chrome (needed to render or take stills)"
+    default: "true"
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 22
+        cache: npm
+        cache-dependency-path: engine/package-lock.json
+
+    - name: Install packages
+      shell: bash
+      working-directory: engine
+      run: npm ci --no-audit --no-fund --loglevel=error
+
+    - name: Restore render browser
+      if: inputs.browser == 'true'
+      uses: actions/cache@v6
+      with:
+        path: engine/node_modules/.remotion
+        key: remotion-browser-${{ runner.os }}-${{ hashFiles('engine/package-lock.json') }}
+
+    - name: Make sure the render browser is there
+      if: inputs.browser == 'true'
+      shell: bash
+      working-directory: engine
+      run: npx remotion browser ensure

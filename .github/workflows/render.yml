@@ -1,0 +1,181 @@
+name: Render
+run-name: Render ${{ inputs.targets || github.ref_name }}
+
+# Renders a short in parallel: plan -> N chunk jobs + audio job (all at once) -> merge.
+#
+# Two ways to start it:
+#   1. Push a branch named  render/<slug>  (this is what the foziscribe-Clips plugin flow does).
+#   2. Run it by hand: Actions -> Render -> Run workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      targets:
+        description: "Short slug(s) or composition id(s), separated by spaces. Example: water-tower canal-lock"
+        required: true
+        default: water-tower
+      chunks:
+        description: "Most chunks (= parallel runners) per video. GitHub runs 20 at once on a free account."
+        default: "20"
+      min_frames:
+        description: "Never make a chunk shorter than this many frames"
+        default: "60"
+      crf:
+        description: "Video quality (lower = bigger file). The local flow uses 23."
+        default: "23"
+      tabs:
+        description: "Browser tabs per runner (a runner has 4 CPUs)"
+        default: "2"
+      gl:
+        description: "OpenGL backend. swangle = software GL, right for runners without a GPU."
+        default: swangle
+      master:
+        description: "Master the loudness to -14 LUFS"
+        type: boolean
+        default: true
+      release:
+        description: "Also publish the video as a GitHub Release (PUBLIC in a public repo)"
+        type: boolean
+        default: false
+      retention_days:
+        description: "Days to keep the finished video as a workflow artifact (1-90)"
+        default: "7"
+  push:
+    branches: ["render/**"]
+
+concurrency:
+  group: render-${{ github.ref }}-${{ inputs.targets }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # On a push, the short is named by the branch: render/<slug>.
+  TARGETS: ${{ inputs.targets || github.ref_name }}
+  CHUNKS: ${{ inputs.chunks || '20' }}
+  MIN_FRAMES: ${{ inputs.min_frames || '60' }}
+  CRF: ${{ inputs.crf || '23' }}
+  TABS: ${{ inputs.tabs || '2' }}
+  GL: ${{ inputs.gl || 'swangle' }}
+  MASTER: ${{ github.event_name == 'workflow_dispatch' && inputs.master == false && 'false' || 'true' }}
+  RETENTION: ${{ inputs.retention_days || '7' }}
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    outputs:
+      targets: ${{ steps.plan.outputs.targets }}
+      matrix: ${{ steps.plan.outputs.matrix }}
+      count: ${{ steps.plan.outputs.count }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+      - id: plan
+        run: node tools/plan.mjs --targets "${TARGETS#render/}" --chunks "$CHUNKS" --min-frames "$MIN_FRAMES" --gl "$GL"
+
+  chunks:
+    name: Chunk ${{ matrix.slug }} ${{ matrix.name }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 20 # free account limit; raise it on Pro (40) or Team/Enterprise
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+      - name: Render frames ${{ matrix.range }}
+        working-directory: engine
+        env:
+          COMP: ${{ matrix.comp }}
+          RANGE: ${{ matrix.range }}
+          NAME: ${{ matrix.name }}
+        run: >
+          npx remotion render "$COMP" "out/chunk-$NAME.mp4"
+          --codec=h264 --crf="$CRF" --frames="$RANGE" --muted
+          --gl="$GL" --concurrency="$TABS"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: chunk-${{ matrix.slug }}-${{ matrix.name }}
+          path: engine/out/chunk-${{ matrix.name }}.mp4
+          retention-days: 1
+          compression-level: 0
+
+  audio:
+    name: Audio ${{ matrix.slug }}
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+      - name: Render the soundtrack
+        working-directory: engine
+        env:
+          COMP: ${{ matrix.comp }}
+        run: npx remotion render "$COMP" out/audio.wav --codec=wav --gl="$GL"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: audio-${{ matrix.slug }}
+          path: engine/out/audio.wav
+          retention-days: 1
+          compression-level: 0
+
+  merge:
+    name: Merge ${{ matrix.slug }}
+    needs: [plan, chunks, audio]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # only used when "release" is on
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.targets) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+        with:
+          browser: "false"
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: chunk-${{ matrix.slug }}-[0-9][0-9][0-9]
+          path: engine/out/chunks
+          merge-multiple: true
+      - uses: actions/download-artifact@v8
+        with:
+          name: audio-${{ matrix.slug }}
+          path: engine/out
+      - name: Join, check and master
+        working-directory: engine
+        env:
+          SLUG: ${{ matrix.slug }}
+          FRAMES: ${{ matrix.frames }}
+          FPS: ${{ matrix.fps }}
+          EXPECT: ${{ matrix.chunks }}
+        run: >
+          node ../tools/merge.mjs --slug "$SLUG" --frames "$FRAMES" --fps "$FPS"
+          --expect-chunks "$EXPECT" --master "$MASTER"
+      # archive: false uploads the .mp4 itself, so it downloads and plays as a normal video file.
+      - uses: actions/upload-artifact@v7
+        with:
+          path: engine/out/${{ matrix.slug }}.mp4
+          archive: false
+          retention-days: ${{ env.RETENTION }}
+          if-no-files-found: error
+      - name: Publish a release
+        if: inputs.release == true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ matrix.slug }}
+        run: >
+          gh release create "video-$SLUG-${{ github.run_number }}" "engine/out/$SLUG.mp4"
+          --title "$SLUG (run ${{ github.run_number }})"
+          --notes "Rendered in parallel by workflow run ${{ github.run_id }}."

@@ -1,0 +1,61 @@
+name: Transcribe voice
+run-name: Transcribe ${{ inputs.slug }}
+
+# Word timings (Whisper) for a voice file that is already in the repo at engine/public/<slug>/voice.*
+# Handy when the model download is blocked on your own network (DNS errors for huggingface.co).
+on:
+  workflow_dispatch:
+    inputs:
+      slug:
+        description: "Short slug (the folder under engine/public/)"
+        required: true
+      lang:
+        description: "Language of the voice (ISO code: en, id, hi, es, ...). Not English = multilingual model."
+        default: en
+      commit:
+        description: "Commit words.json back to this branch"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  transcribe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SLUG: ${{ inputs.slug }}
+      LANG_CODE: ${{ inputs.lang }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the inputs
+        run: |
+          [[ "$SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]] || { echo "::error::slug must be lowercase words joined by dashes"; exit 1; }
+          [[ "$LANG_CODE" =~ ^[a-z]{2,3}$ ]] || { echo "::error::lang must be an ISO code like en or id"; exit 1; }
+          ls engine/public/"$SLUG"/voice.* >/dev/null || { echo "::error::no voice file at engine/public/$SLUG/voice.*"; exit 1; }
+      - uses: ./.github/actions/setup-engine
+        with:
+          browser: "false"
+      - uses: actions/cache@v6
+        with:
+          path: engine/whisper
+          key: whisper-${{ inputs.lang == 'en' && 'en' || 'multi' }}-v1
+      - name: Transcribe
+        working-directory: engine
+        run: npm run transcribe -- "$SLUG" --lang="$LANG_CODE"
+      - name: Name the file
+        run: cp "engine/src/shorts/$SLUG/words.json" "words-$SLUG.json"
+      - uses: actions/upload-artifact@v7
+        with:
+          path: words-${{ inputs.slug }}.json
+          archive: false
+      - name: Commit words.json
+        if: inputs.commit == true
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "engine/src/shorts/$SLUG/words.json"
+          git diff --cached --quiet && { echo "words.json unchanged"; exit 0; }
+          git commit -m "Word timing for $SLUG"
+          git push
