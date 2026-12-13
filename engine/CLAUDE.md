@@ -150,7 +150,7 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 
 ```tsx
 <Character
-  who="adult"                         // kid · adult · scientist · bigGuy · grandma · worker · engineer · tourist · farmer · woman · ibuHijab · bapakBakso · siswaSD · siswiSD
+  who="adult"                         // a name from cast2d/wardrobe.ts (below)
   position={[x, 0, z]}
   facing={0.25}                       // radians around Y; keep faces turned toward camera
   poses={[{ at: beat(w(3)), value: "point" }]}   // `at` = when the gesture FINISHES
@@ -170,13 +170,14 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 - **Handovers:** `handWorld(who, position, facing, pose, side)` gives a hand's world position in a
   pose. Arc a prop from the giver's hand to the taker's with `Arc` (in `honest-farmer/common.tsx`;
   copy it), end the giver's `hold` on the arc start and begin the taker's on the arc end.
-- **Costumes:** a `Build` (or a `CAST` entry) takes `outfit` (dhoti · sari), `border`, `gamcha`, `stick`,
-  `glasses`, `hunch`, `sandals`, `brim`, `hair` (… cap · sunhat · hijab · peci · pigtails · long), `hairColor`,
-  `female`, `beard`, `longSleeves`, `shorts`, `tie`.
-- **Body:** every character is the Quaternius "Universal Base Characters" model (`public/characters/`,
-  CC0), dressed by a shader and posed by code (`src/kit/RealBody.tsx`). Never replace it with shapes.
-  A face changes the eyebrows, the mouth and tears or sweat only; the eyes do not change, so let the
-  pose and the camera carry the feeling.
+- **Characters:** flat 2D cartoon people (`cast2d/base.ts`, `cast2d/roman.ts`) on a card that turns to the
+  camera. Never draw another kind of person. `who` is a name from `cast2d/wardrobe.ts`: adult · woman ·
+  kid · grandma · scientist · bigGuy · worker · engineer · tourist · farmer · parent · ibuHijab ·
+  bapakBakso · siswaSD · siswiSD · rifleman · officer · soldier · townsman · townswoman · legion ·
+  oldSoldier · king · senator · romanMan · romanWoman · romanTrader · romanBaker · romanSmith.
+- **Costumes follow the story:** pick the era's names, or change pieces with
+  `wear={{ jacket, pants, hat, peci, hijab, apron, ... }}` (all fields in `cast2d/person.ts`).
+  Faces stay front or 3/4; walking is seen from the front.
 - **Two-shots:** heads read ~1.4 m wide on screen. Stand two characters ≥1.6 m apart, turned ±0.55
   toward each other (not ±π/2: profiles hide the faces), and frame them `medium` or `side`.
 - **Faces (20):** neutral, happy, smile, smug, shocked, panic, scared, confused, thinking, dizzy,

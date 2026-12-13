@@ -1,4 +1,4 @@
-// Downloads the files listed in assets.json (voices, sounds, character models) into public/.
+// Downloads the files listed in assets.json (voices and sounds) into public/.
 // They live on GitHub so the plugin zip stays small. Files already there and intact are skipped.
 //   node scripts/fetch-assets.mjs
 import { createHash } from "node:crypto";

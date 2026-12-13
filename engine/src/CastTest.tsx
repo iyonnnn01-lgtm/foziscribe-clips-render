@@ -1,26 +1,30 @@
 import { ThreeCanvas } from "@remotion/three";
 import { AbsoluteFill, useVideoConfig } from "remotion";
 import { CameraRig } from "./kit/Camera";
-import { Character } from "./kit/Character";
+import { Character, type CharacterProps } from "./kit/Character";
 import { Place } from "./kit/Place";
+import type { PoseName } from "./kit/poses";
 
-// Line-up of the Indonesian cast members.
-export const CastTest: React.FC = () => {
+type Item = [CharacterProps["who"], PoseName, NonNullable<CharacterProps["startFace"]>];
+// One row per story setting. `set` picks which row is shown.
+export const SETS: Record<string, Item[]> = {
+  indonesia: [["ibuHijab", "wave", "happy"], ["bapakBakso", "present", "smile"], ["siswaSD", "armsUp", "shocked"], ["siswiSD", "point", "smile"], ["grandma", "idle", "smile"]],
+  roman: [["king", "idle", "proud"], ["legion", "idle", "determined"], ["senator", "present", "smug"], ["romanWoman", "think", "thinking"], ["oldSoldier", "idle", "sleepy"]],
+  work: [["scientist", "think", "thinking"], ["worker", "pointUp", "smile"], ["farmer", "sit", "happy"], ["officer", "handsOnHips", "angry"], ["kid", "cower", "scared"]],
+};
+
+export const CastTest: React.FC<{ set: string }> = ({ set }) => {
   const { width, height } = useVideoConfig();
-  const who = ["ibuHijab", "bapakBakso", "siswaSD", "siswiSD"] as const;
-  const names = ["Ibu berhijab", "Bapak bakso", "Siswa SD", "Siswi SD"];
+  const cam = { pos: [0, 1.9, 11.5] as [number, number, number], look: [0, 1.4, 0] as [number, number, number], fov: 30 };
   return (
     <AbsoluteFill style={{ backgroundColor: "#bfe3ff" }}>
       <ThreeCanvas width={width} height={height}>
-        <CameraRig from={{ pos: [0, 1.6, 8], look: [0, 1.15, 0], fov: 30 }} to={{ pos: [0, 1.6, 8], look: [0, 1.15, 0], fov: 30 }} end={1} />
+        <CameraRig from={cam} to={cam} end={1} />
         <Place name="museum" />
-        {who.map((w, i) => (
-          <Character key={w} who={w} position={[-2.25 + i * 1.5, 0, 0.6]} startFace="smile" alive={false} />
+        {SETS[set].map(([who, pose, face], i) => (
+          <Character key={i} who={who} position={[(i - 2) * 1.85, 0, 0.6]} poses={[{ at: 0, value: pose }]} startFace={face} alive={false} />
         ))}
       </ThreeCanvas>
-      <div style={{ position: "absolute", bottom: 30, width: "100%", display: "flex", justifyContent: "space-around", font: "bold 34px sans-serif", color: "#fff", textShadow: "0 2px 6px #000" }}>
-        {names.map((n) => <span key={n}>{n}</span>)}
-      </div>
     </AbsoluteFill>
   );
 };

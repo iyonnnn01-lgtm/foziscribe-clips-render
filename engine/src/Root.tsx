@@ -24,7 +24,7 @@ export const Root: React.FC = () => (
   <>
     <Composition id="AngleTest" component={AngleTest} durationInFrames={ANGLE_TEST_END} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="TestScene" component={TestScene} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
-    <Composition id="CastTest" component={CastTest} durationInFrames={30} fps={FPS} width={1600} height={1000} />
+    <Composition id="CastTest" component={CastTest} defaultProps={{ set: "indonesia" }} durationInFrames={30} fps={FPS} width={1600} height={800} />
     <Composition id="PropsTest" component={PropsTest} durationInFrames={120} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="PropsTest2" component={PropsTest2} durationInFrames={120} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="PropsTest3" component={PropsTest3} durationInFrames={120} fps={FPS} width={WIDTH} height={HEIGHT} />
