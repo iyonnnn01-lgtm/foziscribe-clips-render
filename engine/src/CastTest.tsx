@@ -8,9 +8,11 @@ import type { PoseName } from "./kit/poses";
 type Item = [CharacterProps["who"], PoseName, NonNullable<CharacterProps["startFace"]>];
 // One row per story setting. `set` picks which row is shown.
 export const SETS: Record<string, Item[]> = {
-  indonesia: [["ibuHijab", "wave", "happy"], ["bapakBakso", "present", "smile"], ["siswaSD", "armsUp", "shocked"], ["siswiSD", "point", "smile"], ["grandma", "idle", "smile"]],
-  roman: [["king", "idle", "proud"], ["legion", "idle", "determined"], ["senator", "present", "smug"], ["romanWoman", "think", "thinking"], ["oldSoldier", "idle", "sleepy"]],
-  work: [["scientist", "think", "thinking"], ["worker", "pointUp", "smile"], ["farmer", "sit", "happy"], ["officer", "handsOnHips", "angry"], ["kid", "cower", "scared"]],
+  indonesia: [["ibuHijab", "wave", "happy"], ["bapakBakso", "present", "smile"], ["siswaSD", "armsUp", "shocked"], ["siswiSD", "point", "smile"], ["grandma", "idle", "proud"]],
+  roman: [["king", "idle", "smug"], ["legion", "idle", "determined"], ["senator", "present", "smug"], ["romanWoman", "think", "thinking"], ["oldSoldier", "idle", "sleepy"]],
+  work: [["scientist", "think", "thinking"], ["chef", "pointUp", "proud"], ["police", "handsOnHips", "angry"], ["nurse", "wave", "happy"], ["worker", "celebrate", "starstruck"]],
+  story: [["pirate", "point", "panic"], ["wizard", "present", "confused"], ["knight", "idle", "scared"], ["cowboy", "handsOnHips", "smug"], ["ninja", "shrug", "annoyed"]],
+  history: [["pharaoh", "idle", "proud"], ["viking", "celebrate", "happy"], ["sultan", "present", "smile"], ["victorian", "think", "smug"], ["queen", "wave", "embarrassed"]],
 };
 
 export const CastTest: React.FC<{ set: string }> = ({ set }) => {

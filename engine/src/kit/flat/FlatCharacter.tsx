@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
 import { Card } from "../cast2d/Card";
-import { armShape, drawPerson, geometry, type Arm, type P2, type Wear } from "../cast2d/person";
+import { drawPerson, type Wear } from "../cast2d/person";
+import { solve, type Act } from "../cast2d/skeleton";
 import { WARDROBE, type CastName } from "../cast2d/wardrobe";
-import type { FaceSpec } from "../cast2d/base";
+import type { Face } from "../cast2d/face";
 
 // The same 2D cast as <Character> (cast2d/), at real size, for the semi-realistic style.
 //  - It NEVER hops or bounces. The feet stay on `position` for the whole shot (a fixed mark).
@@ -50,20 +51,16 @@ export type FlatPersonProps = {
   seed?: number;
 };
 
-// [arm on the facing side, other arm]
+// [hand on the facing side, other hand]
 const ARMS: Record<PoseName, [string, string]> = {
   idle: ["hang", "hang"], point: ["point", "hang"], pointUp: ["up", "hang"], wave: ["wave", "hang"], think: ["cheek", "hang"],
-  armsUp: ["up", "up"], shrug: ["shrug", "shrug"], hips: ["hip", "hip"], present: ["present", "hang"], reach: ["point", "present"],
+  armsUp: ["up", "up"], shrug: ["shrug", "shrug"], hips: ["hip", "hip"], present: ["present", "hang"], reach: ["offer", "present"],
   scared: ["cover", "cover"], cheer: ["up", "wave"],
 };
-const FACE: Record<FaceName, FaceSpec> = {
-  neutral: { eye: ["dot", "dot"], brow: [0, -1], mouth: "dash" },
-  smile: { eye: ["dot", "dot"], brow: [0, -1], mouth: "smile" },
-  happy: { eye: ["happy", "happy"], brow: [-3, -3], mouth: "grin" },
-  wow: { eye: ["shock", "shock"], brow: [-7, -6], mouth: "O" },
-  thinking: { eye: ["lid", "lid"], brow: [-4, -1], mouth: "dash" },
-  worried: { eye: ["dot", "dot"], brow: [-4, 2], mouth: "frown" },
-  proud: { eye: ["happy", "happy"], brow: [0, -1], mouth: "smile" },
+const FACE: Record<FaceName, Face> = {
+  neutral: { eyes: "dot", mouth: "tiny" }, smile: { eyes: "dot", mouth: "smile" }, happy: { eyes: "happy", mouth: "laugh", brows: "up" },
+  wow: { eyes: "wide", mouth: "o", brows: "up" }, thinking: { eyes: "half", mouth: "flat", brows: "one" },
+  worried: { eyes: "dot", mouth: "frown", brows: "worried", extras: ["sweat"] }, proud: { eyes: "closed", mouth: "grin", brows: "up" },
 };
 
 const wearOf = (who: NonNullable<FlatPersonProps["who"]>): Wear & { height?: number } => {
@@ -71,8 +68,8 @@ const wearOf = (who: NonNullable<FlatPersonProps["who"]>): Wear & { height?: num
   const L = typeof who === "string" ? LOOKS[who] : who;
   if (!("shirt" in L)) return L as Wear;
   return {
-    jacket: L.shirt, pants: L.pants, boots: L.shoes, skin: L.skin, hair: L.hair, shorts: L.shorts, hardhat: L.hat,
-    bun: L.hairStyle === "bun", build: L.height < 1.5 ? "kid" : "adult", height: L.height,
+    body: L.shirt, legs: L.pants, shoes: L.shoes, hairColor: L.hair, hair: L.hairStyle === "bun" ? "bun" : "short",
+    hat: L.hat ? "hardhat" : undefined, hatColor: L.hat, size: L.height < 1.5 ? "kid" : "adult", height: L.height,
   };
 };
 
@@ -80,32 +77,33 @@ export const FlatPerson: React.FC<FlatPersonProps> = ({ who = "kid", position, f
   const frame = useCurrentFrame();
   const o = useMemo(() => wearOf(who), [who]);
   const right = facing === "right";
-  const g = geometry(o, seed, right ? 1 : -1);
-  const armsFor = (name: PoseName): [Arm, Arm] => {
-    const [front, back] = ARMS[name];
-    return right ? [armShape(g, -1, back), armShape(g, 1, front)] : [armShape(g, -1, front), armShape(g, 1, back)];
-  };
+  const size = o.size ?? "adult";
   // Hold the last key, blend from the previous one over `snap` frames (no overshoot).
   let prev = startPose, cur = startPose, t0 = -999;
   for (const k of [...poses].sort((a, b) => a.at - b.at)) if (frame >= k.at) { prev = cur; cur = k.pose; t0 = k.at; }
   const t = Math.min(1, Math.max(0, (frame - t0) / snap));
   const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const from = armsFor(prev), to = armsFor(cur);
-  const breathe = Math.sin((frame + seed * 13) / 22);
-  const arms = from.map((a, i) => a.map((p, j) => [p[0] + (to[i][j][0] - p[0]) * k, p[1] + (to[i][j][1] - p[1]) * k + (j === 2 ? breathe * 2.5 : 0)] as P2)) as [Arm, Arm];
+  const hand = (i: number) => {
+    const slot = (i === 1) === right ? 0 : 1; // the facing side gets the gesture
+    return { from: ARMS[prev][slot], to: ARMS[cur][slot], t: k };
+  };
+  const sk = solve({ size, hands: [hand(0), hand(1)] as Act["hands"], breathe: Math.sin((frame + seed * 13) / 22) });
   let face = startFace;
   for (const f of faces) if (frame >= f.at) face = f.face;
   const talking = talk.some(([a, b]) => frame >= a && frame < b);
-  const spec = talking && Math.floor(frame / 3) % 2 === 0 ? { ...FACE[face], mouth: "O" as const } : FACE[face];
+  const shown: Face = talking && Math.floor(frame / 3) % 2 === 0 ? { ...FACE[face], mouth: "o" } : FACE[face];
   const blink = (frame + seed * 41) % 97 < 3 ? 1 : 0;
 
-  // Real size: the drawing is 777 units tall for an adult and 600 for a kid.
-  const child = o.build === "kid";
-  const unit = (o.height ?? (child ? 1.3 : 1.75)) / (child ? 600 : 777);
+  // Real size: the drawing is about 700 units tall for an adult and 560 for a kid.
+  const child = size === "kid";
+  const unit = (o.height ?? (child ? 1.3 : 1.75)) / (child ? 560 : 700);
 
   return (
     <group position={position}>
-      <Card unit={unit} tint={tint} draw={(p) => drawPerson(p, o, { expr: spec, blink, facing: right ? 1 : -1, seed, arms })} />
+      <Card unit={unit} tint={tint} draw={(g, cameraYaw) => {
+        const a = (right ? 0.6 : -0.6) - cameraYaw;
+        drawPerson(g, o, sk, { face: shown, blink, yaw: Math.atan2(Math.sin(a), Math.cos(a)) });
+      }} />
       <ContactShadow radius={0.32 * (child ? 0.85 : 1)} strength={shadow} />
     </group>
   );

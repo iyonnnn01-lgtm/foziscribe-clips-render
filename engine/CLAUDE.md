@@ -170,14 +170,16 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 - **Handovers:** `handWorld(who, position, facing, pose, side)` gives a hand's world position in a
   pose. Arc a prop from the giver's hand to the taker's with `Arc` (in `honest-farmer/common.tsx`;
   copy it), end the giver's `hold` on the arc start and begin the taker's on the arc end.
-- **Characters:** flat 2D cartoon people (`cast2d/base.ts`, `cast2d/roman.ts`) on a card that turns to the
-  camera. Never draw another kind of person. `who` is a name from `cast2d/wardrobe.ts`: adult · woman ·
-  kid · grandma · scientist · bigGuy · worker · engineer · tourist · farmer · parent · ibuHijab ·
-  bapakBakso · siswaSD · siswiSD · rifleman · officer · soldier · townsman · townswoman · legion ·
-  oldSoldier · king · senator · romanMan · romanWoman · romanTrader · romanBaker · romanSmith.
+- **Characters:** white-headed cartoon people drawn fresh every frame over a real 3D skeleton
+  (`cast2d/skeleton.ts` joints, `cast2d/person.ts` drawing, `cast2d/face.ts` faces). Never draw another
+  kind of person. `who` is a name from `cast2d/wardrobe.ts`: adult · woman · kid · grandma · scientist ·
+  bigGuy · worker · engineer · tourist · farmer · teacher · doctor · nurse · chef · police ·
+  businessman · ibuHijab · bapakBakso · siswaSD · siswiSD · king · queen · knight · viking · wizard ·
+  pirate · ninja · cowboy · sultan · pharaoh · victorian · legion · oldSoldier · senator · romanMan ·
+  romanWoman.
 - **Costumes follow the story:** pick the era's names, or change pieces with
-  `wear={{ jacket, pants, hat, peci, hijab, apron, ... }}` (all fields in `cast2d/person.ts`).
-  Faces stay front or 3/4; walking is seen from the front.
+  `wear={{ body, hat, hair, apron, beard, right, ... }}` (all fields at the top of `cast2d/person.ts`).
+  `facing` turns the whole skeleton, so profile and back views work.
 - **Two-shots:** heads read ~1.4 m wide on screen. Stand two characters ≥1.6 m apart, turned ±0.55
   toward each other (not ±π/2: profiles hide the faces), and frame them `medium` or `side`.
 - **Faces (20):** neutral, happy, smile, smug, shocked, panic, scared, confused, thinking, dizzy,

@@ -6,9 +6,10 @@ import { ContactShadow } from "./shapes";
 import { easeBack, easeInOut, easeOut, FACE_LEAD, faceAt, type FaceKey, GESTURE_FRAMES, HEAD_TRAIL, keyed, type Key } from "./timeline";
 import { POSES, type Pose, type PoseName } from "./poses";
 import { Card } from "./cast2d/Card";
-import { armShape, drawPerson, geometry, type Arm, type Geo, type P2, type Wear } from "./cast2d/person";
+import { drawPerson, type Wear } from "./cast2d/person";
+import { solve, view, type Act, type V } from "./cast2d/skeleton";
 import { WARDROBE, type CastName } from "./cast2d/wardrobe";
-import type { FaceSpec } from "./cast2d/base";
+import type { Face } from "./cast2d/face";
 
 export type { CastName, Wear };
 export const CAST = WARDROBE;
@@ -38,19 +39,21 @@ export type CharacterProps = {
   alive?: boolean;
   // Props held in a hand (side 1 = right, -1 = left).
   hold?: Held[];
+  // Draw the skeleton over the character (to check a pose).
+  bones?: boolean;
 };
 
 const resolveWear = (who: CastName | Wear): Wear => (typeof who === "string" ? (WARDROBE[who] as Wear) : who);
 
 // World size of one drawing unit: an adult stands about 2.6 high, a kid about 2.0.
-const UNIT = 2.6 / 777;
+const UNIT = 2.6 / 700;
 
-// [left arm, right arm] as seen on screen, for each named pose.
+// Hand gestures [screen left, screen right] for each named pose.
 const ARMS: Record<PoseName, [string, string]> = {
   idle: ["hang", "hang"], wave: ["hang", "wave"], point: ["hang", "point"], pointUp: ["hang", "up"], shrug: ["shrug", "shrug"],
   armsUp: ["up", "up"], think: ["hang", "cheek"], facepalm: ["hang", "face"], handsOnHips: ["hip", "hip"], present: ["present", "hang"],
-  cower: ["cover", "cover"], celebrate: ["up", "wave"], lookUp: ["hang", "hang"], lookDown: ["hang", "hang"], offer: ["hang", "present"],
-  water: ["hang", "offer"], holdUp: ["hang", "cheek"], sit: ["knee", "knee"],
+  cower: ["cover", "cover"], celebrate: ["up", "wave"], lookUp: ["hang", "hang"], lookDown: ["hang", "hang"], offer: ["hang", "offer"],
+  water: ["hang", "present"], holdUp: ["hang", "cheek"], sit: ["knee", "knee"],
 };
 // A custom Pose object has no name: use the named pose with the closest arms.
 const nameOf = (v: PoseName | Pose): PoseName => {
@@ -60,35 +63,44 @@ const nameOf = (v: PoseName | Pose): PoseName => {
   return (Object.keys(ARMS) as PoseName[]).reduce((a, b) => (dist(b) < dist(a) ? b : a));
 };
 
-const armsFor = (g: Geo, name: PoseName): [Arm, Arm] => [armShape(g, -1, ARMS[name][0]), armShape(g, 1, ARMS[name][1])];
-const mixArm = (a: Arm, b: Arm, t: number) => a.map((p, i) => [p[0] + (b[i][0] - p[0]) * t, p[1] + (b[i][1] - p[1]) * t] as P2) as Arm;
-
-// Arms move from the previous key to the current one over its duration, with the same easing as the body.
-const armsAt = (g: Geo, frame: number, keys: Key<PoseName | Pose>[], easing: (t: number) => number): [Arm, Arm] => {
-  let out = armsFor(g, "idle");
+// The gesture each hand is moving from and to, with the same timing and easing as the body.
+const handsAt = (frame: number, keys: Key<PoseName | Pose>[], easing: (t: number) => number): Act["hands"] => {
+  let from: PoseName = "idle", to: PoseName = "idle", t = 1;
   for (const k of [...keys].sort((a, b) => a.at - b.at)) {
-    if (frame < k.at - (k.dur ?? GESTURE_FRAMES)) break;
-    const next = armsFor(g, nameOf(k.value));
-    const t = easing(Math.min(1, Math.max(0, (frame - k.at + (k.dur ?? GESTURE_FRAMES)) / (k.dur ?? GESTURE_FRAMES))));
-    out = [mixArm(out[0], next[0], t), mixArm(out[1], next[1], t)];
+    const dur = k.dur ?? GESTURE_FRAMES;
+    if (frame < k.at - dur) break;
+    from = to;
+    to = nameOf(k.value);
+    t = easing(Math.min(1, Math.max(0, (frame - k.at + dur) / dur)));
   }
-  return out;
+  return [0, 1].map((i) => ({ from: ARMS[from][i], to: ARMS[to][i], t })) as Act["hands"];
 };
 
-const EYES = { open: "dot", wide: "shock", happy: "happy", half: "lid", closed: "dash", angry: "lid", sad: "lid", dizzy: "spiral", star: "dot", x: "squeeze", side: "dot" } as const;
-const MOUTHS = { smile: "smile", grin: "grin", o: "O", flat: "dash", frown: "frown", wavy: "wave", smirk: "smirk", shout: "laugh", teeth: "teeth", small: "dash" } as const;
-const BROWS = { none: [0, 0], up: [-5, -5], down: [4, -3], worried: [-4, 2], flat: [0, -1], raised1: [-4, -2] } as const;
-const faceSpec = (e: { eyes: keyof typeof EYES; mouth: keyof typeof MOUTHS; brows?: keyof typeof BROWS }): FaceSpec => ({
-  eye: [EYES[e.eyes], EYES[e.eyes]],
-  brow: [...BROWS[e.brows ?? "flat"]] as [number, number],
-  mouth: MOUTHS[e.mouth],
-});
+// The engine's 20 faces, drawn big enough to read on a phone.
+const FACE: Record<string, Face> = {
+  neutral: { eyes: "dot", mouth: "tiny" }, happy: { eyes: "happy", mouth: "laugh", brows: "up", extras: ["blush"] },
+  smile: { eyes: "dot", mouth: "smile" }, smug: { eyes: "half", mouth: "smirk", brows: "one" },
+  shocked: { eyes: "wide", mouth: "o", brows: "up" }, panic: { eyes: "squeeze", mouth: "laugh", brows: "worried", extras: ["sweat"] },
+  scared: { eyes: "wide", mouth: "grit", brows: "worried", extras: ["sweat"] }, confused: { eyes: "dot", mouth: "wavy", brows: "one" },
+  thinking: { eyes: "half", mouth: "flat", brows: "one" }, dizzy: { eyes: "spiral", mouth: "wavy", brows: "none" },
+  starstruck: { eyes: "star", mouth: "grin", brows: "up", extras: ["sparkle"] }, sad: { eyes: "shiny", mouth: "frown", brows: "worried" },
+  crying: { eyes: "closed", mouth: "frown", brows: "worried", extras: ["tear"] }, angry: { eyes: "half", mouth: "grit", brows: "down", extras: ["vein"] },
+  annoyed: { eyes: "half", mouth: "flat", brows: "down" }, proud: { eyes: "closed", mouth: "grin", brows: "up", extras: ["sparkle"] },
+  embarrassed: { eyes: "happy", mouth: "wavy", brows: "worried", extras: ["blush", "sweat"] }, sleepy: { eyes: "closed", mouth: "o", extras: ["zzz"] },
+  knockedOut: { eyes: "x", mouth: "o", brows: "none" }, determined: { eyes: "dot", mouth: "smirk", brows: "down" },
+};
+const faceFor = (keys: FaceKey[], start: FaceKey["face"] | undefined, frame: number): FaceKey["face"] => {
+  let cur = start ?? "neutral";
+  for (const k of keys) if (frame >= k.word - FACE_LEAD) cur = k.face;
+  return cur;
+};
 
 /** World position of a hand in a pose, for passing things from one character to another. */
-export const handWorld = (who: CastName | Wear, position: [number, number, number], _facing: number, pose: PoseName | Pose, side: 1 | -1) => {
-  const g = geometry(resolveWear(who), 1, 0, nameOf(pose) === "sit");
-  const hand = armsFor(g, nameOf(pose))[side === 1 ? 1 : 0][2];
-  return [position[0] + (hand[0] - 300) * UNIT, position[1] + (975 - hand[1]) * UNIT, position[2] + 0.12] as [number, number, number];
+export const handWorld = (who: CastName | Wear, position: [number, number, number], facing: number, pose: PoseName | Pose, side: 1 | -1) => {
+  const name = nameOf(pose);
+  const sk = solve({ size: resolveWear(who).size ?? "adult", sit: name === "sit", hands: [0, 1].map((i) => ({ from: ARMS[name][i], to: ARMS[name][i], t: 1 })) as Act["hands"] });
+  const [x, y, z] = view(sk.hands[side === 1 ? 1 : 0], facing);
+  return [position[0] + x * UNIT, position[1] + y * UNIT, position[2] + z * UNIT] as [number, number, number];
 };
 
 // Faces big enough to make the whole body jump.
@@ -130,7 +142,7 @@ const slumpAt = (frame: number, faces: FaceKey[], startFace: FaceKey["face"] | u
   return prev + (cur - prev) * t;
 };
 
-export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [] }) => {
+export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones }) => {
   const frame = useCurrentFrame();
   const o = useMemo(() => ({ ...resolveWear(who), ...wear }) as Wear, [who, wear]);
   const ease = alive ? easeBack : easeOut;
@@ -198,7 +210,7 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     const z = walk.from[1] + (walk.to[1] - walk.from[1]) * t;
     pos = [x, position[1], z];
     const dist = Math.hypot(walk.to[0] - walk.from[0], walk.to[1] - walk.from[1]) * t;
-    const stride = 1.0 * (o.build === "kid" ? 0.75 : 1);
+    const stride = o.size === "kid" ? 0.62 : 0.9;
     walkPhase = (dist / stride) * Math.PI;
     walking = frame > walk.start && frame < walk.end;
     // Face the way you walk; after arriving, turn to `facing` over 6 frames.
@@ -206,37 +218,42 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     face = frame <= walk.end ? heading : interpolate(frame, [walk.end, walk.end + 6], [heading, facing], { extrapolateRight: "clamp", easing: easeOut });
   }
   const sit = pose.rHip < -1;
-  const seed = Math.abs(Math.round(position[0] * 7 + position[2] * 3)) + 1;
-  const facing3 = (Math.sin(face) > 0.25 ? 1 : Math.sin(face) < -0.25 ? -1 : 0) as -1 | 0 | 1;
-  const g = geometry(o, seed, facing3, sit);
-  const arms = armsAt(g, frame, poses, ease);
-  const swing = walking ? Math.sin(walkPhase) * 14 : 0;
-  if (walking) for (const [i, a] of arms.entries()) a[2] = [a[2][0] + swing * (i ? 1 : -1), a[2][1] - Math.abs(swing) * 0.6];
-  if (breathe) for (const a of arms) a[2] = [a[2][0], a[2][1] + breathe * 2.5];
-  const bob = walking ? Math.abs(Math.cos(walkPhase)) * 0.04 : 0;
-  const e = expression as unknown as Parameters<typeof faceSpec>[0] & { extras?: string[] };
+  const size = o.size ?? "adult";
+  const raw = faceFor(faces, startFace, frame);
+  const named = typeof raw === "string" ? FACE[raw] ?? FACE.neutral : FACE.neutral;
+  const resting = typeof raw !== "string" || raw === "neutral" || raw === "smile";
+  const shown: Face = { ...named, ...(resting ? o.face : {}) };
+  const seed = position[0] * 7.3 + position[2] * 3.1;
+  const act: Act = {
+    size, sit,
+    lean: pose.lean, tilt: pose.tilt, crouch: sit ? 0 : pose.crouch,
+    walking, step: walkPhase,
+    headX: headPose.headX, headZ: headPose.headZ, headY: headPose.headY,
+    breathe: alive ? Math.sin((frame / 30) * Math.PI * 0.77 + seed) : 0,
+    hands: handsAt(frame, poses, ease),
+  };
+  const sk = solve(act);
+  const extra = (side: 1 | -1) => sk.hands[side === 1 ? 1 : 0];
 
   const held = hold.filter((x) => frame >= (x.from ?? -1e9) && frame < (x.to ?? 1e9));
   return (
     <>
-      <ContactShadow r={0.42} position={[pos[0], position[1], pos[2]]} />
-      <group position={[pos[0], position[1] + bob + Math.max(0, lift) - (sit ? 0 : pose.crouch), pos[2]]} scale={[1 + squash * 0.5, 1 - squash, 1]}>
+      <ContactShadow r={size === "kid" ? 0.34 : 0.45} position={[pos[0], position[1], pos[2]]} />
+      <group position={[pos[0], position[1] + Math.max(0, lift), pos[2]]} scale={[1 + squash * 0.5, 1 - squash, 1]}>
         <Card
           unit={UNIT}
-          draw={(p) =>
-            drawPerson(p, o, {
-              expr: faceSpec(e), blink, facing: facing3, seed, sit, walking, phase: walkPhase / (Math.PI * 2),
-              arms, tilt: (pose.tilt + pose.lean * 0.5 * facing3) * 30, headTilt: (headPose.headZ + headPose.headX * 0.35 * (facing3 || 1)) * 30,
-              extras: e.extras,
-            })
-          }
+          draw={(g, cameraYaw) => {
+            // how far the character is turned away from the camera
+            const yaw = Math.atan2(Math.sin(face - cameraYaw), Math.cos(face - cameraYaw));
+            drawPerson(g, o, sk, { bones, face: shown, blink, yaw, headYaw: headPose.headY, headPitch: headPose.headX, headRoll: headPose.headZ * 0.8 });
+          }}
         >
           {held.map((x, i) => {
             const k = x.from === undefined ? 1 : interpolate(frame, [x.from, x.from + 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: easeBack });
-            const hand = arms[(x.side ?? 1) === 1 ? 1 : 0][2];
+            const hand = view(extra(x.side ?? 1) as V, face);
             const off = x.offset ?? [0, 0, 0];
             return (
-              <group key={i} position={[(hand[0] - 300) * UNIT + off[0], (975 - hand[1]) * UNIT + off[1], 0.12 + off[2]]} rotation={x.rotation ?? [0, 0, 0]} scale={[k, k, k]}>
+              <group key={i} position={[hand[0] * UNIT + off[0], hand[1] * UNIT + off[1], Math.max(0.1, hand[2] * UNIT) + off[2]]} rotation={x.rotation ?? [0, 0, 0]} scale={[k, k, k]}>
                 {x.node}
               </group>
             );
