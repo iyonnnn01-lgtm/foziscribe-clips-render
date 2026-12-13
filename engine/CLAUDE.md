@@ -1,4 +1,4 @@
-# Claude 3D Stickman — starter kit
+# Claude 3D Shorts — starter kit
 
 This folder makes 9:16 explainer shorts in a 3D cartoon style from one voiceover.
 Nothing is drawn by an image or video model: every frame is React Three Fiber code rendered
@@ -150,7 +150,7 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 
 ```tsx
 <Character
-  who="adult"                         // kid · adult · scientist · bigGuy · grandma · worker · engineer · tourist · farmer
+  who="adult"                         // kid · adult · scientist · bigGuy · grandma · worker · engineer · tourist · farmer · woman · ibuHijab · bapakBakso · siswaSD · siswiSD
   position={[x, 0, z]}
   facing={0.25}                       // radians around Y; keep faces turned toward camera
   poses={[{ at: beat(w(3)), value: "point" }]}   // `at` = when the gesture FINISHES
@@ -171,7 +171,12 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
   pose. Arc a prop from the giver's hand to the taker's with `Arc` (in `honest-farmer/common.tsx`;
   copy it), end the giver's `hold` on the arc start and begin the taker's on the arc end.
 - **Costumes:** a `Build` (or a `CAST` entry) takes `outfit` (dhoti · sari), `border`, `gamcha`, `stick`,
-  `glasses`, `hunch`, `sandals`, `brim`, `hair` (… cap · sunhat), `hairColor`.
+  `glasses`, `hunch`, `sandals`, `brim`, `hair` (… cap · sunhat · hijab · peci · pigtails · long), `hairColor`,
+  `female`, `beard`, `longSleeves`, `shorts`, `tie`.
+- **Body:** every character is the Quaternius "Universal Base Characters" model (`public/characters/`,
+  CC0), dressed by a shader and posed by code (`src/kit/RealBody.tsx`). Never replace it with shapes.
+  A face changes the eyebrows, the mouth and tears or sweat only; the eyes do not change, so let the
+  pose and the camera carry the feeling.
 - **Two-shots:** heads read ~1.4 m wide on screen. Stand two characters ≥1.6 m apart, turned ±0.55
   toward each other (not ±π/2: profiles hide the faces), and frame them `medium` or `side`.
 - **Faces (20):** neutral, happy, smile, smug, shocked, panic, scared, confused, thinking, dizzy,

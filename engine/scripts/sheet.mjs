@@ -33,6 +33,12 @@ const frames = frameList
   .map(Number)
   .filter((f) => Number.isInteger(f) && f >= 0 && f < composition.durationInFrames);
 
+if (!frames.length) {
+  console.error(`No valid frame: use 0 to ${composition.durationInFrames - 1}.`);
+  await browser.close({ silent: true });
+  process.exit(1);
+}
+
 const files = [];
 for (const frame of frames) {
   const file = path.join(dir, `f${String(frame).padStart(5, "0")}.png`);
