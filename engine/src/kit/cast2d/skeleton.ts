@@ -10,9 +10,9 @@ const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
 export const mix = (a: V, b: V, t: number): V => add(a, mul(sub(b, a), t));
 
 export const BODY = {
-  adult: { head: 138, torso: 175, hip: 235, upper: 92, fore: 92, thigh: 122, shin: 122, shoulder: 62, hipW: 34, width: 150 },
-  stout: { head: 142, torso: 180, hip: 215, upper: 90, fore: 90, thigh: 112, shin: 112, shoulder: 82, hipW: 44, width: 208 },
-  kid: { head: 128, torso: 122, hip: 160, upper: 68, fore: 68, thigh: 84, shin: 84, shoulder: 48, hipW: 28, width: 116 },
+  adult: { head: 102, torso: 205, hip: 272, upper: 108, fore: 108, thigh: 141, shin: 141, shoulder: 62, hipW: 34, width: 146 },
+  stout: { head: 108, torso: 208, hip: 252, upper: 104, fore: 104, thigh: 131, shin: 131, shoulder: 82, hipW: 44, width: 204 },
+  kid: { head: 94, torso: 140, hip: 188, upper: 76, fore: 76, thigh: 98, shin: 98, shoulder: 46, hipW: 26, width: 108 },
 };
 export type Size = keyof typeof BODY;
 
