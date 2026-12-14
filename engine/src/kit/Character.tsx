@@ -46,7 +46,7 @@ export type CharacterProps = {
 const resolveWear = (who: CastName | Wear): Wear => (typeof who === "string" ? (WARDROBE[who] as Wear) : who);
 
 // World size of one drawing unit: an adult stands about 2.6 high, a kid about 2.0.
-const UNIT = 2.6 / 700;
+const UNIT = 2.6 / 777;
 
 // Hand gestures [screen left, screen right] for each named pose.
 const ARMS: Record<PoseName, [string, string]> = {

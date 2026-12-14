@@ -94,9 +94,9 @@ export const FlatPerson: React.FC<FlatPersonProps> = ({ who = "kid", position, f
   const shown: Face = talking && Math.floor(frame / 3) % 2 === 0 ? { ...FACE[face], mouth: "o" } : FACE[face];
   const blink = (frame + seed * 41) % 97 < 3 ? 1 : 0;
 
-  // Real size: the drawing is about 700 units tall for an adult and 560 for a kid.
+  // Real size: the drawing is 777 units tall for an adult and 601 for a kid.
   const child = size === "kid";
-  const unit = (o.height ?? (child ? 1.3 : 1.75)) / (child ? 560 : 700);
+  const unit = (o.height ?? (child ? 1.3 : 1.75)) / (child ? 601 : 777);
 
   return (
     <group position={position}>

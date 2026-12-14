@@ -9,10 +9,12 @@ const len = (a: V) => Math.hypot(a[0], a[1], a[2]);
 const unit = (a: V): V => mul(a, 1 / (len(a) || 1));
 export const mix = (a: V, b: V, t: number): V => add(a, mul(sub(b, a), t));
 
+// Proportions of the reference cast (toon.ts): adult 777 units tall with a 236 x 222 head,
+// kid 601 with a 224 x 211 head. `head` is the radius the drawing scales from.
 export const BODY = {
-  adult: { head: 102, torso: 205, hip: 272, upper: 108, fore: 108, thigh: 141, shin: 141, shoulder: 62, hipW: 34, width: 146 },
-  stout: { head: 108, torso: 208, hip: 252, upper: 104, fore: 104, thigh: 131, shin: 131, shoulder: 82, hipW: 44, width: 204 },
-  kid: { head: 94, torso: 140, hip: 188, upper: 76, fore: 76, thigh: 98, shin: 98, shoulder: 46, hipW: 26, width: 108 },
+  adult: { head: 115, torso: 208, hip: 339, upper: 105, fore: 105, thigh: 170, shin: 170, shoulder: 79, hipW: 42, width: 190 },
+  stout: { head: 115, torso: 216, hip: 324, upper: 105, fore: 105, thigh: 162, shin: 162, shoulder: 87, hipW: 46, width: 222 },
+  kid: { head: 110, torso: 152, hip: 233, upper: 83, fore: 83, thigh: 117, shin: 117, shoulder: 65, hipW: 32, width: 160 },
 };
 export type Size = keyof typeof BODY;
 
@@ -46,7 +48,7 @@ export const handGoal = (size: Size, s: 1 | -1, name: string, sh: V, head: V, pe
     case "cover": return near(head, R * 0.92, -R * 0.42, R * 0.5, [s, -1, 0]);
     case "offer": return rel(0.02, -0.34, 0.86, [s, -0.6, -0.4]);
     case "knee": return near(pelvis, B.hipW + 16, 14, B.thigh * 0.8, [s, 0, -0.5]);
-    default: return rel(0.3, -0.9, 0.06, [s, 0, -0.6]); // hang
+    default: return rel(0.14, -0.93, 0.06, [s, 0, -0.6]); // hang
   }
 };
 

@@ -32,7 +32,7 @@ const shade = (hex: string, k: number) => {
   const c = (v: number) => Math.max(0, Math.min(255, Math.round(k < 1 ? v * k : v + (255 - v) * (k - 1))));
   return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
 };
-const OL = 11; // outline width
+const OL = 12; // outline width
 
 /** Fill a path with a lit side and a shadow crescent, then ink it. */
 const solid = (g: Ctx, path: () => void, col: string, box: [number, number, number], ink = OL) => {
@@ -68,11 +68,11 @@ export const drawPerson = (g: Ctx, o: Wear, sk: Skeleton, look: Look) => {
   const spin = Math.atan2(up[0], -up[1]);
   const torsoH = Math.hypot(up[0], up[1]);
 
-  const limb = (pts: V[], w: number, col: string) => {
+  const limb = (pts: V[], w: number, col: string, edge = 9) => {
     const xy = pts.map((p) => [p[0], p[1]]);
     const path = () => { g.beginPath(); g.moveTo(xy[0][0], xy[0][1]); g.quadraticCurveTo(2 * xy[1][0] - (xy[0][0] + xy[2][0]) / 2, 2 * xy[1][1] - (xy[0][1] + xy[2][1]) / 2, xy[2][0], xy[2][1]); };
     g.lineCap = "round";
-    path(); g.lineWidth = w + 9; g.strokeStyle = INK; g.stroke();
+    if (edge) { path(); g.lineWidth = w + edge; g.strokeStyle = INK; g.stroke(); }
     path(); g.lineWidth = w; g.strokeStyle = col; g.stroke();
   };
 
@@ -86,7 +86,7 @@ export const drawPerson = (g: Ctx, o: Wear, sk: Skeleton, look: Look) => {
       case "staff": stick(R * 2.1, floor); disc(g, x, y - R * 2.1 - 18, 22, 22, "#8fd0f5", 8); break;
       case "broom": stick(R * 1.35, floor - 60); poly(g, [[x - 16, 912], [x + 16, 912], [x + 40, 975], [x - 40, 975]], "#e3b85a", 8); break;
       case "pitchfork": stick(R * 1.95, floor); for (const d of [-26, 0, 26]) line(g, [[x + d, y - R * 1.95 - 55], [x + d, y - R * 1.95]], 9, "#9aa4ae"); line(g, [[x - 26, y - R * 1.95], [x + 26, y - R * 1.95]], 9, "#9aa4ae"); break;
-      case "cane": stick(6, floor, "#8a5a34", 9); break;
+      case "cane": limb([[x + 4, y, 0], [x + 14, (y + 972) / 2, 0], [x + 24, 972, 0]], 9, "#8a5a34"); break;
       case "scepter": stick(R * 1.35, 40, "#e8b830", 11); disc(g, x, y - R * 1.35 - 18, 20, 20, "#e0353f", 8); break;
       case "ladle": stick(90, 10, "#c9d2dd", 9); disc(g, x, y - 100, 22, 15, "#c9d2dd", 8); break;
       case "wrench": stick(90, 30, "#aeb8c2", 15); g.lineCap = "round"; g.beginPath(); g.arc(x, y - 108, 24, -0.9, 4.0); g.lineWidth = 22; g.strokeStyle = INK; g.stroke(); g.lineWidth = 12; g.strokeStyle = "#aeb8c2"; g.stroke(); break;
@@ -99,11 +99,9 @@ export const drawPerson = (g: Ctx, o: Wear, sk: Skeleton, look: Look) => {
 
   const arm = (i: 0 | 1) => {
     const sh = P(sk.shoulders[i]), el = P(sk.elbows[i]), hd = P(sk.hands[i]);
-    limb([sh, el, hd], size === "kid" ? 12 : 14, INK);
-    const sleeve: V = [el[0] * 0.82 + sh[0] * 0.18, el[1] * 0.82 + sh[1] * 0.18, el[2]];
-    limb([sh, [(sh[0] + sleeve[0]) / 2, (sh[1] + sleeve[1]) / 2, 0], sleeve], size === "stout" ? 34 : 25, o.armor ?? o.body);
+    limb([sh, el, hd], size === "stout" ? 14 : 12.5, shade(o.armor ?? o.body, 0.62), 0);
     item(i ? o.right : o.left, hd);
-    disc(g, hd[0], hd[1], 17, 17, o.skin ?? "#ffffff", 9);
+    disc(g, hd[0], hd[1], 12, 12, o.skin ?? "#ffffff", 7);
   };
 
   const hairCol = o.hairColor ?? "#3a2a22", hatCol = o.hatColor ?? o.body;
@@ -118,9 +116,9 @@ export const drawPerson = (g: Ctx, o: Wear, sk: Skeleton, look: Look) => {
   const order = (P(sk.feet[0])[2] < P(sk.feet[1])[2] ? [0, 1] : [1, 0]) as (0 | 1)[];
   for (const i of order) {
     const hip = P(sk.hips[i]), knee = P(sk.knees[i]), foot = P(sk.feet[i]);
-    limb([hip, knee, [foot[0], foot[1] - 8, 0]], size === "kid" ? 13 : 16, legCol);
+    limb([hip, knee, [foot[0], foot[1] - 8, 0]], size === "kid" ? 12.5 : 14, legCol, 0);
     const dir = Math.abs(s) > 0.3 ? Math.sign(s) : i ? 1 : -1;
-    oval(g, foot[0] + dir * 14, foot[1] - 9, 27 + Math.abs(s) * 6, 13, o.shoes ?? INK, 7);
+    oval(g, foot[0] + dir * 12, foot[1] - 9, 25 + Math.abs(s) * 4, 10, o.shoes ?? "#5a3b2a", 4);
   }
 
   // ---- garments hanging from the waist ----
@@ -181,7 +179,7 @@ export const drawPerson = (g: Ctx, o: Wear, sk: Skeleton, look: Look) => {
   if (hr === "curly") for (let i = 0; i < 13; i++) { const a = Math.PI * (0.88 + i * 0.104); disc(g, Math.cos(a) * R * 1.02, Math.sin(a) * R * 1.02, R * 0.25, R * 0.25, hairCol); }
 
   // the head itself
-  disc(g, 0, 0, R * 1.02, R * 0.97, skin, OL + 1);
+  disc(g, 0, 0, R * 1.02, R * 0.94, skin, OL + 1);
   if (o.hat === "ninja") solid(g, () => g.ellipse(0, 0, R * 1.04, R, 0, 0, Math.PI * 2), hatCol, [0, 0, R]);
   if (o.hat === "ninja" && !hback) poly(g, [[-R * 0.82 + hfx, -R * 0.24 + fy], [R * 0.82 + hfx, -R * 0.24 + fy], [R * 0.74 + hfx, R * 0.24 + fy], [-R * 0.74 + hfx, R * 0.24 + fy]], skin, 8);
 
