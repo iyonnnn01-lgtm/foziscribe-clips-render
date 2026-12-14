@@ -14,6 +14,7 @@ import { FarmPropsTest } from "./FarmPropsTest";
 import { MarketPropsTest } from "./MarketPropsTest";
 import { TestScene } from "./TestScene";
 import { CastTest } from "./CastTest";
+import { MotionTest } from "./MotionTest";
 import { RigTest } from "./RigTest";
 import { BoilerTest } from "./shorts/style-test/BoilerTest";
 import { END as END_wt, Short as Short_wt } from "./shorts/water-tower/Short";
@@ -26,6 +27,7 @@ export const Root: React.FC = () => (
     <Composition id="AngleTest" component={AngleTest} durationInFrames={ANGLE_TEST_END} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="TestScene" component={TestScene} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="CastTest" component={CastTest} defaultProps={{ set: "indonesia" }} durationInFrames={30} fps={FPS} width={1600} height={800} />
+    <Composition id="MotionTest" component={MotionTest} durationInFrames={90} fps={FPS} width={1600} height={800} />
     <Composition id="RigTest" component={RigTest} defaultProps={{ bones: true }} durationInFrames={60} fps={FPS} width={1600} height={1000} />
     <Composition id="PropsTest" component={PropsTest} durationInFrames={120} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="PropsTest2" component={PropsTest2} durationInFrames={120} fps={FPS} width={WIDTH} height={HEIGHT} />

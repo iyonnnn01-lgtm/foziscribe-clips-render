@@ -48,6 +48,8 @@ export const handGoal = (size: Size, s: 1 | -1, name: string, sh: V, head: V, pe
     case "cover": return near(head, R * 0.92, -R * 0.42, R * 0.5, [s, -1, 0]);
     case "offer": return rel(0.02, -0.34, 0.86, [s, -0.6, -0.4]);
     case "knee": return near(pelvis, B.hipW + 16, 14, B.thigh * 0.8, [s, 0, -0.5]);
+    case "clap": return rel(-0.14, -0.16, 0.6, [s, -0.6, -0.2]);
+    case "explain": return rel(0.42, -0.34, 0.56, [s, -0.6, -0.5]);
     default: return rel(0.14, -0.93, 0.06, [s, 0, -0.6]); // hang
   }
 };
@@ -59,6 +61,8 @@ export type Act = {
   walking?: boolean;
   headX?: number; headY?: number; headZ?: number;
   breathe?: number;
+  handShift?: [V, V];
+  footLift?: [number, number];
   /** [screen-left hand, screen-right hand]: blend from `from` to `to` by `t`. */
   hands: [{ from: string; to: string; t: number }, { from: string; to: string; t: number }];
 };
@@ -90,6 +94,7 @@ export const solve = (act: Act): Skeleton => {
     let goal = mix(a.at, b.at, h.t);
     if (act.walking && h.to === "hang") goal = add(goal, [0, Math.abs(Math.sin(walk)) * 16, Math.sin(walk) * -s * B.fore * 0.75]);
     goal = add(goal, [0, (act.breathe ?? 0) * 3, 0]);
+    if (act.handShift) goal = add(goal, act.handShift[i]);
     return joint(shoulders[i], goal, B.upper, B.fore, mix(a.pole, b.pole, h.t));
   });
   const hips = [0, 1].map((i) => add(pelvis, [side(i) * B.hipW, 0, 0])) as [V, V];
@@ -98,6 +103,7 @@ export const solve = (act: Act): Skeleton => {
     let foot: V = [s * (B.hipW + 8), 0, 0];
     if (act.sit) foot = [s * (B.hipW + 16), 0, B.thigh * 0.98];
     else if (act.walking) foot = [s * B.hipW, Math.max(0, Math.cos(ph)) * B.shin * 0.34, Math.sin(ph) * B.thigh * 0.62];
+    if (act.footLift && !act.sit) foot = [foot[0], foot[1] + act.footLift[i], foot[2] + act.footLift[i] * 0.25];
     return joint(hips[i], foot, B.thigh, B.shin, [s * 0.28, 0, 1]);
   });
   return {

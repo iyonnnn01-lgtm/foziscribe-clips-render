@@ -37,6 +37,26 @@ export const WARDROBE = {
   sultan: { body: "#1f7a6a", robe: "#1f7a6a", hat: "turban", hatColor: "#f59a23", moustache: "#2a2230", sash: "#c4303a" },
   pharaoh: { body: "#f4eedc", robe: "#f4eedc", hat: "pharaoh", sash: "#2a62a8", belt: "#e8b830", right: "scepter" },
   victorian: { body: "#2a2635", hat: "tophat", hatColor: "#2a2635", trim: "#a8323c", lapels: "#f4f2ee", tie: "#2a2635" },
+  // trades and travel
+  firefighter: { body: "#d9a02c", stripes: "#f4f2ee", hat: "firefighter", hatColor: "#d0342c", belt: "#3b3f52", right: "lantern" },
+  astronaut: { body: "#eef1f6", legs: "#c3ccd6", shoes: "#8d99a6", hat: "astronaut", stripes: "#e8742c", badge: "#3b7fd6" },
+  pilot: { body: "#27365e", hat: "pilot", hatColor: "#27365e", lapels: "#3a4a78", tie: "#22202a", buttons: "#f2c230", shades: true },
+  judge: { body: "#2a2635", robe: "#2a2635", hat: "judge", lapels: "#f4f2ee", glasses: true, right: "gavel" },
+  detective: { body: "#9a7448", robe: "#9a7448", hat: "fedora", hatColor: "#6a4a30", trim: "#2a2230", lapels: "#7a5a38", belt: "#4a3426", right: "magnifier" },
+  postman: { body: "#f08a2c", hat: "cap", hatColor: "#27365e", sash: "#6a4a30", right: "letter" },
+  lifeguard: { body: "#e0453c", hat: "cap", hatColor: "#f6c21c", badge: "#f4f2ee", left: "buoy", shades: true },
+  sailor: { body: "#f4f2ee", stripes: "#27466e", hat: "sailor", legs: "#27466e", tie: "#27466e" },
+  royalGuard: { body: "#c4303a", hat: "bearskin", sash: "#f4f2ee", belt: "#f4f2ee", buttons: "#f2c230", legs: "#22202a" },
+  // tales
+  jester: { body: "#8a3fa8", hat: "jester", belt: "#f2c230", buttons: "#f2c230" },
+  princess: { body: "#f08ab4", robe: "#f4a3c4", hat: "cone", hatColor: "#f08ab4", hair: "long", hairColor: "#f0c04a", trim: "#f2c230" },
+  witch: { body: "#3c2a50", robe: "#3c2a50", hat: "wizard", hatColor: "#2c2038", trim: "#8a3fa8", hair: "long", hairColor: "#c9c6d4", right: "broom" },
+  monk: { body: "#7a5636", robe: "#7a5636", hat: "hood", hatColor: "#6a4a30", sash: "#d9c49a", left: "book" },
+  mummy: { body: "#e8dfc4", wraps: "#e8dfc4", skin: "#d9d2b4" },
+  archer: { body: "#3f8a4a", hat: "hood", hatColor: "#35763f", belt: "#6a4a30", sash: "#8a5a34", right: "bow" },
+  // East Asia
+  samurai: { body: "#a8323c", armor: "#8c2a32", hat: "samurai", hatColor: "#2a2635", skirt: "#3a2a3a", belt: "#f2c230", right: "sword" },
+  kimonoLady: { body: "#3264a8", robe: "#3264a8", hat: "flower", hair: "bun", hairColor: "#22202a", belt: "#f2c230", trim: "#f2c230", right: "fan" },
   // Roman era
   legion: { body: "#c4303a", skirt: "#c4303a", armor: "#c3ccd6", cape: "#8c2030", hat: "roman", belt: "#6a3f28", left: "shield", right: "spear" },
   oldSoldier: { body: "#7a4438", skirt: "#7a4438", armor: "#a89c8c", hat: "roman", hatColor: "#a89c8c", trim: "#8a5048", beard: "#eeecf4", right: "spear" },

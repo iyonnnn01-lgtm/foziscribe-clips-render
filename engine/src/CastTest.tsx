@@ -13,6 +13,10 @@ export const SETS: Record<string, Item[]> = {
   work: [["scientist", "think", "thinking"], ["chef", "pointUp", "proud"], ["police", "handsOnHips", "angry"], ["nurse", "wave", "happy"], ["worker", "celebrate", "starstruck"]],
   story: [["pirate", "point", "panic"], ["wizard", "present", "confused"], ["knight", "idle", "scared"], ["cowboy", "handsOnHips", "smug"], ["ninja", "shrug", "annoyed"]],
   history: [["pharaoh", "idle", "proud"], ["viking", "celebrate", "happy"], ["sultan", "present", "smile"], ["victorian", "think", "smug"], ["queen", "wave", "embarrassed"]],
+  trades: [["firefighter", "present", "determined"], ["astronaut", "wave", "starstruck"], ["pilot", "handsOnHips", "smug"], ["judge", "point", "annoyed"], ["detective", "think", "thinking"]],
+  travel: [["postman", "offer", "smile"], ["lifeguard", "point", "shocked"], ["sailor", "wave", "happy"], ["royalGuard", "idle", "neutral"], ["monk", "idle", "proud"]],
+  tales: [["jester", "celebrate", "happy"], ["princess", "wave", "embarrassed"], ["witch", "present", "smug"], ["mummy", "armsUp", "scared"], ["archer", "idle", "determined"]],
+  east: [["samurai", "idle", "angry"], ["kimonoLady", "present", "smile"], ["engineer", "explain", "happy"], ["doctor", "idle", "smile"], ["bigGuy", "shrug", "confused"]],
 };
 
 export const CastTest: React.FC<{ set: string }> = ({ set }) => {

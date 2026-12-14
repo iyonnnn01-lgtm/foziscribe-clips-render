@@ -37,6 +37,11 @@ export const POSES = {
   water: p({ rShoulder: 0.15, rSwing: -0.7, rElbow: 0.2, lean: 0.12, headX: 0.2 }),
   holdUp: p({ rSwing: -1.0, rElbow: 1.2, headX: 0.25 }),
   sit: p({ lHip: -1.5, rHip: -1.5, lKnee: 1.5, rKnee: 1.5, crouch: 0.45 }),
+  // Gestures that keep moving (cast2d/acting.ts).
+  jump: p({ lShoulder: 2.4, rShoulder: 2.4, lElbow: 0.3, rElbow: 0.3, headX: -0.2 }),
+  clap: p({ lShoulder: 0.5, rShoulder: 0.5, lSwing: -1.0, rSwing: -1.0, lElbow: 1.2, rElbow: 1.2 }),
+  explain: p({ lShoulder: 0.6, rShoulder: 0.6, lSwing: -0.8, rSwing: -0.8, lElbow: 0.9, rElbow: 0.9 }),
+  bow: p({ headX: 0.1 }),
 } satisfies Record<string, Pose>;
 
 export type PoseName = keyof typeof POSES;

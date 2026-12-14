@@ -6,6 +6,7 @@ import { drawPerson, type Wear } from "../cast2d/person";
 import { solve, type Act } from "../cast2d/skeleton";
 import { WARDROBE, type CastName } from "../cast2d/wardrobe";
 import type { Face } from "../cast2d/face";
+import { FACES } from "../cast2d/faces";
 
 // The same 2D cast as <Character> (cast2d/), at real size, for the semi-realistic style.
 //  - It NEVER hops or bounces. The feet stay on `position` for the whole shot (a fixed mark).
@@ -58,9 +59,9 @@ const ARMS: Record<PoseName, [string, string]> = {
   scared: ["cover", "cover"], cheer: ["up", "wave"],
 };
 const FACE: Record<FaceName, Face> = {
-  neutral: { eyes: "dot", mouth: "tiny" }, smile: { eyes: "dot", mouth: "smile" }, happy: { eyes: "happy", mouth: "laugh", brows: "up" },
-  wow: { eyes: "wide", mouth: "o", brows: "up" }, thinking: { eyes: "half", mouth: "flat", brows: "one" },
-  worried: { eyes: "dot", mouth: "frown", brows: "worried", extras: ["sweat"] }, proud: { eyes: "closed", mouth: "grin", brows: "up" },
+  neutral: FACES.neutral, smile: FACES.smile, happy: { eyes: "happy", mouth: "laugh", brows: "up" },
+  wow: { eyes: "shock", mouth: "O", brows: "up" }, thinking: FACES.thinking,
+  worried: { eyes: "dot", mouth: "frown", brows: "worried", extras: ["sweat"] }, proud: { eyes: "happy", mouth: "smileWide", brows: "up" },
 };
 
 const wearOf = (who: NonNullable<FlatPersonProps["who"]>): Wear & { height?: number } => {
@@ -91,7 +92,7 @@ export const FlatPerson: React.FC<FlatPersonProps> = ({ who = "kid", position, f
   let face = startFace;
   for (const f of faces) if (frame >= f.at) face = f.face;
   const talking = talk.some(([a, b]) => frame >= a && frame < b);
-  const shown: Face = talking && Math.floor(frame / 3) % 2 === 0 ? { ...FACE[face], mouth: "o" } : FACE[face];
+  const shown: Face = talking && Math.floor(frame / 3) % 2 === 0 ? { ...FACE[face], mouth: "o" as const } : FACE[face];
   const blink = (frame + seed * 41) % 97 < 3 ? 1 : 0;
 
   // Real size: the drawing is 777 units tall for an adult and 601 for a kid.

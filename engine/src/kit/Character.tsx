@@ -7,6 +7,8 @@ import { easeBack, easeInOut, easeOut, FACE_LEAD, faceAt, type FaceKey, GESTURE_
 import { POSES, type Pose, type PoseName } from "./poses";
 import { Card } from "./cast2d/Card";
 import { drawPerson, type Wear } from "./cast2d/person";
+import { emotion, gesture, still, talking, type Motion } from "./cast2d/acting";
+import { FACES } from "./cast2d/faces";
 import { solve, view, type Act, type V } from "./cast2d/skeleton";
 import { WARDROBE, type CastName } from "./cast2d/wardrobe";
 import type { Face } from "./cast2d/face";
@@ -39,6 +41,10 @@ export type CharacterProps = {
   alive?: boolean;
   // Props held in a hand (side 1 = right, -1 = left).
   hold?: Held[];
+  // Frame ranges when this character speaks: the mouth moves and the body follows the words.
+  talk?: [number, number][];
+  // Size of the acting: 0.5 = subtle, 1 = normal, 1.4 = very big.
+  energy?: number;
   // Draw the skeleton over the character (to check a pose).
   bones?: boolean;
 };
@@ -51,7 +57,7 @@ const UNIT = 2.6 / 777;
 // Hand gestures [screen left, screen right] for each named pose.
 const ARMS: Record<PoseName, [string, string]> = {
   idle: ["hang", "hang"], wave: ["hang", "wave"], point: ["hang", "point"], pointUp: ["hang", "up"], shrug: ["shrug", "shrug"],
-  armsUp: ["up", "up"], think: ["hang", "cheek"], facepalm: ["hang", "face"], handsOnHips: ["hip", "hip"], present: ["present", "hang"],
+  armsUp: ["up", "up"], jump: ["up", "up"], clap: ["clap", "clap"], explain: ["explain", "explain"], bow: ["hang", "hang"], think: ["hang", "cheek"], facepalm: ["hang", "face"], handsOnHips: ["hip", "hip"], present: ["present", "hang"],
   cower: ["cover", "cover"], celebrate: ["up", "wave"], lookUp: ["hang", "hang"], lookDown: ["hang", "hang"], offer: ["hang", "offer"],
   water: ["hang", "present"], holdUp: ["hang", "cheek"], sit: ["knee", "knee"],
 };
@@ -76,25 +82,6 @@ const handsAt = (frame: number, keys: Key<PoseName | Pose>[], easing: (t: number
   return [0, 1].map((i) => ({ from: ARMS[from][i], to: ARMS[to][i], t })) as Act["hands"];
 };
 
-// The engine's 20 faces, drawn big enough to read on a phone.
-const FACE: Record<string, Face> = {
-  neutral: { eyes: "dot", mouth: "tiny" }, happy: { eyes: "happy", mouth: "laugh", brows: "up", extras: ["blush"] },
-  smile: { eyes: "dot", mouth: "smile" }, smug: { eyes: "half", mouth: "smirk", brows: "one" },
-  shocked: { eyes: "wide", mouth: "o", brows: "up" }, panic: { eyes: "squeeze", mouth: "laugh", brows: "worried", extras: ["sweat"] },
-  scared: { eyes: "wide", mouth: "grit", brows: "worried", extras: ["sweat"] }, confused: { eyes: "dot", mouth: "wavy", brows: "one" },
-  thinking: { eyes: "half", mouth: "flat", brows: "one" }, dizzy: { eyes: "spiral", mouth: "wavy", brows: "none" },
-  starstruck: { eyes: "star", mouth: "grin", brows: "up", extras: ["sparkle"] }, sad: { eyes: "shiny", mouth: "frown", brows: "worried" },
-  crying: { eyes: "closed", mouth: "frown", brows: "worried", extras: ["tear"] }, angry: { eyes: "half", mouth: "grit", brows: "down", extras: ["vein"] },
-  annoyed: { eyes: "half", mouth: "flat", brows: "down" }, proud: { eyes: "closed", mouth: "grin", brows: "up", extras: ["sparkle"] },
-  embarrassed: { eyes: "happy", mouth: "wavy", brows: "worried", extras: ["blush", "sweat"] }, sleepy: { eyes: "closed", mouth: "o", extras: ["zzz"] },
-  knockedOut: { eyes: "x", mouth: "o", brows: "none" }, determined: { eyes: "dot", mouth: "smirk", brows: "down" },
-};
-const faceFor = (keys: FaceKey[], start: FaceKey["face"] | undefined, frame: number): FaceKey["face"] => {
-  let cur = start ?? "neutral";
-  for (const k of keys) if (frame >= k.word - FACE_LEAD) cur = k.face;
-  return cur;
-};
-
 /** World position of a hand in a pose, for passing things from one character to another. */
 export const handWorld = (who: CastName | Wear, position: [number, number, number], facing: number, pose: PoseName | Pose, side: 1 | -1) => {
   const name = nameOf(pose);
@@ -103,16 +90,8 @@ export const handWorld = (who: CastName | Wear, position: [number, number, numbe
   return [position[0] + x * UNIT, position[1] + y * UNIT, position[2] + z * UNIT] as [number, number, number];
 };
 
-// Faces big enough to make the whole body jump.
-const HOP: Partial<Record<string, number>> = { shocked: 0.14, panic: 0.12, scared: 0.08, starstruck: 0.12, happy: 0.05, proud: 0.04, angry: 0.05 };
-// Faces that squash the body flat on the take, then spring it tall.
-const SURPRISE = new Set(["shocked", "scared", "panic"]);
-// Faces that slump the body: shoulders drop, chest caves, head hangs.
-const SLUMP: Partial<Record<string, number>> = { sad: 1, crying: 1, sleepy: 0.6 };
-
 // A 0→1→0 bump over `len` frames starting at `d` = 0.
 const bump = (d: number, len: number) => (d >= 0 && d < len ? Math.sin((Math.PI * d) / len) : 0);
-const ramp = (d: number, len: number) => (d <= 0 ? 0 : d >= len ? 1 : easeOut(d / len));
 
 const POSE_KEYS = Object.keys(POSES.idle) as (keyof Pose)[];
 
@@ -125,30 +104,21 @@ const poseAt = (frame: number, keys: Key<PoseName | Pose>[], trail = 0, easing =
   return out;
 };
 
-// How slumped the character is right now, eased between face changes.
-const slumpAt = (frame: number, faces: FaceKey[], startFace: FaceKey["face"] | undefined) => {
-  const amt = (f: FaceKey["face"] | undefined) => (typeof f === "string" ? SLUMP[f] ?? 0 : 0);
-  let prev = amt(startFace);
-  let cur = prev;
-  let since = -1e9;
-  for (const f of [...faces].sort((a, b) => a.word - b.word)) {
-    const sw = f.word - FACE_LEAD;
-    if (frame < sw) break;
-    prev = cur;
-    cur = amt(f.face);
-    since = sw;
-  }
-  const t = ramp(frame - since, 8);
-  return prev + (cur - prev) * t;
+// The expression now showing, and how long ago it started.
+const faceNow = (keys: FaceKey[], start: FaceKey["face"] | undefined, frame: number) => {
+  let face = start ?? "neutral";
+  let since = 0;
+  for (const k of [...keys].sort((x, y) => x.word - y.word)) if (frame >= k.word - FACE_LEAD) { face = k.face; since = k.word - FACE_LEAD; }
+  return { name: typeof face === "string" ? face : "neutral", age: frame - since };
 };
 
-export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones }) => {
+export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones, talk = [], energy = 1 }) => {
   const frame = useCurrentFrame();
   const o = useMemo(() => ({ ...resolveWear(who), ...wear }) as Wear, [who, wear]);
   const ease = alive ? easeBack : easeOut;
   const pose = { ...poseAt(frame, poses, 0, ease) };
   const headPose = { ...poseAt(frame, poses, HEAD_TRAIL, ease) };
-  const { expression, blink } = faceAt(frame, faces, startFace);
+  const { blink } = faceAt(frame, faces, startFace);
   // Life: everything below is a pure function of the frame, offset per character so two people never move in sync.
   let breathe = 0;
   let lift = 0; // whole-body hop
@@ -183,20 +153,28 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
       headPose.headX += bump(d, 9) * 0.22;
       lift -= bump(d, 9) * 0.025;
     }
-    for (const f of faces) {
-      const name = typeof f.face === "string" ? f.face : "";
-      const amt = HOP[name] ?? 0;
-      const d = frame - (f.word - FACE_LEAD - 3);
-      lift += bump(d, 9) * amt;
-      squash += bump(d + 3, 3) * amt * (SURPRISE.has(name) ? 1.8 : 0.6);
-    }
-    // Sadness weighs the body down.
-    const slump = slumpAt(frame, faces, startFace);
-    pose.lShoulder -= slump * 0.1;
-    pose.rShoulder -= slump * 0.1;
-    pose.lean += slump * 0.08;
-    headPose.headX += slump * 0.15;
-    lift -= slump * 0.02;
+  }
+
+  // The body acts out the expression, the gesture and the speech.
+  const mood = faceNow(faces, startFace, frame);
+  const hands = handsAt(frame, poses, ease);
+  const motion: Motion = still();
+  const speaking = talk.some(([a, b]) => frame >= a && frame < b);
+  const offset = frame + Math.abs(position[0] * 17 + position[2] * 11);
+  if (alive) {
+    emotion(motion, mood.name, mood.age, offset);
+    let last: Key<PoseName | Pose> | undefined;
+    for (const k of [...poses].sort((x, y) => x.at - y.at)) if (frame >= k.at - (k.dur ?? GESTURE_FRAMES)) last = k;
+    if (last) gesture(motion, nameOf(last.value), Math.max(0, frame - last.at), offset, hands[1].t);
+    if (speaking) talking(motion, offset);
+    // energy scales how big the acting is
+    motion.lift *= energy; motion.dx *= energy; motion.squash *= energy;
+    for (const key of ["lean", "tilt", "crouch", "headX", "headY", "headZ"] as const) motion[key] *= energy;
+    motion.hands = motion.hands.map((h) => h.map((v) => v * energy)) as Motion["hands"];
+    motion.feet = motion.feet.map((v) => v * energy) as Motion["feet"];
+    pose.lean += motion.lean; pose.tilt += motion.tilt; pose.crouch += motion.crouch;
+    headPose.headX += motion.headX; headPose.headY += motion.headY; headPose.headZ += motion.headZ;
+    lift += motion.lift; squash += motion.squash;
   }
 
   // Walking: legs swing with distance travelled, so feet never slide.
@@ -219,10 +197,10 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   }
   const sit = pose.rHip < -1;
   const size = o.size ?? "adult";
-  const raw = faceFor(faces, startFace, frame);
-  const named = typeof raw === "string" ? FACE[raw] ?? FACE.neutral : FACE.neutral;
-  const resting = typeof raw !== "string" || raw === "neutral" || raw === "smile";
+  const named = FACES[mood.name] ?? FACES.neutral;
+  const resting = mood.name === "neutral" || mood.name === "smile";
   const shown: Face = { ...named, ...(resting ? o.face : {}) };
+  if (speaking) shown.mouth = (["O", "grin", "dash", "laugh", "o"] as const)[Math.floor(offset / 3) % 5];
   const seed = position[0] * 7.3 + position[2] * 3.1;
   const act: Act = {
     size, sit,
@@ -230,7 +208,9 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     walking, step: walkPhase,
     headX: headPose.headX, headZ: headPose.headZ, headY: headPose.headY,
     breathe: alive ? Math.sin((frame / 30) * Math.PI * 0.77 + seed) : 0,
-    hands: handsAt(frame, poses, ease),
+    hands,
+    handShift: motion.hands,
+    footLift: motion.feet,
   };
   const sk = solve(act);
   const extra = (side: 1 | -1) => sk.hands[side === 1 ? 1 : 0];
@@ -239,13 +219,13 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   return (
     <>
       <ContactShadow r={size === "kid" ? 0.34 : 0.45} position={[pos[0], position[1], pos[2]]} />
-      <group position={[pos[0], position[1] + Math.max(0, lift), pos[2]]} scale={[1 + squash * 0.5, 1 - squash, 1]}>
+      <group position={[pos[0] + motion.dx, position[1] + Math.max(0, lift), pos[2]]} scale={[1 + squash * 0.5, 1 - squash, 1]}>
         <Card
           unit={UNIT}
           draw={(g, cameraYaw) => {
             // how far the character is turned away from the camera
             const yaw = Math.atan2(Math.sin(face - cameraYaw), Math.cos(face - cameraYaw));
-            drawPerson(g, o, sk, { bones, face: shown, blink, yaw, headYaw: headPose.headY, headPitch: headPose.headX, headRoll: headPose.headZ * 0.8 });
+            drawPerson(g, o, sk, { bones, face: shown, blink, yaw, headYaw: headPose.headY, headPitch: headPose.headX, headRoll: headPose.headZ * 0.8, t: offset });
           }}
         >
           {held.map((x, i) => {
