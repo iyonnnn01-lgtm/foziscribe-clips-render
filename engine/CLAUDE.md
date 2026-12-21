@@ -150,7 +150,7 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 
 ```tsx
 <Character
-  who="adult"                         // a name from cast2d/wardrobe.ts (below)
+  who="adult"                         // a name from src/kit/rig/cast.ts (below)
   position={[x, 0, z]}
   facing={0.25}                       // radians around Y; keep faces turned toward camera
   poses={[{ at: beat(w(3)), value: "point" }]}   // `at` = when the gesture FINISHES
@@ -170,13 +170,15 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 - **Handovers:** `handWorld(who, position, facing, pose, side)` gives a hand's world position in a
   pose. Arc a prop from the giver's hand to the taker's with `Arc` (in `honest-farmer/common.tsx`;
   copy it), end the giver's `hold` on the arc start and begin the taker's on the arc end.
-- **Characters:** the toon.ts cartoon people over a real 3D skeleton (`cast2d/`): `toon.ts` (pen, head,
-  eyes, mouths), `person.ts` (drawing and wardrobe fields), `skeleton.ts`, `acting.ts` (body motion).
-  Never draw another kind of person. `who` is a name from `cast2d/wardrobe.ts`.
-- **Costumes follow the story:** pick the era's names, or change pieces with
-  `wear={{ body, hat, hair, apron, beard, right, ... }}`. `facing` turns the whole skeleton.
+- **Characters:** Rocketbox avatars (MIT): `rig/cast.ts` (who is who), `rig/Rocketbox.tsx` (posing and face),
+  `rig/skeleton.ts` + `rig/acting.ts` (poses and body acting), `rig/expressions.ts`. Never draw people from
+  shapes. `who` is a name from `cast.ts` or `{ avatar: "<id>", hat, robe, cape, sash }`. Get the files with
+  `node scripts/fetch-avatar.mjs --cast`.
 - **Acting:** expressions move the body on their own; gestures `wave celebrate jump clap explain point
-  shrug bow` keep moving; `talk={[[from, to]]}` while speaking; `energy` 0.6 to 1.4.
+  shrug bow` keep moving; `talk={[[from, to]]}` while speaking; `energy` 0.6 to 1.4; `facing` is a real turn.
+- **Props:** `<Prop src="props/x.glb" height={m} />` for models from Google Poly, SimReady, 0 A.D. and the
+  Retro3D collection: `scripts/find-asset.mjs`, `scripts/fetch-prop.mjs`, `scripts/credits.mjs`.
+- **Light:** put `<Rich place="..."/>` last in the canvas: sky light, soft shadows, rim, ambient occlusion, bloom.
 - **Two-shots:** heads read ~1.4 m wide on screen. Stand two characters ≥1.6 m apart, turned ±0.55
   toward each other (not ±π/2: profiles hide the faces), and frame them `medium` or `side`.
 - **Faces (20):** neutral, happy, smile, smug, shocked, panic, scared, confused, thinking, dizzy,

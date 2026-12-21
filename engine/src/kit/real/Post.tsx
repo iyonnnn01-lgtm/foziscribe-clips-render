@@ -50,7 +50,9 @@ export const RealPost: React.FC<{
   /** Let back faces into the AO depth pass. Needed when you see the inside of a hollow shell
    *  (BackSide walls of a cutaway), or the AO reads depth from behind the wall and prints ghosts. */
   aoDoubleSided?: boolean;
-}> = ({ aoSkipSeeThrough = false, aoDoubleSided = false,  ao = 1, aoRadius = 1.5, bloom = 0.15, bloomThreshold = 2.5, exposure = 0.6, saturation = 1.12, contrast = 1.05, vignette = 0.22 }) => {
+  /** Tone mapping: "aces" (film, the default) or "neutral" (keeps flat colours true, for cartoons). */
+  tone?: "aces" | "neutral";
+}> = ({ tone = "aces", aoSkipSeeThrough = false, aoDoubleSided = false,  ao = 1, aoRadius = 1.5, bloom = 0.15, bloomThreshold = 2.5, exposure = 0.6, saturation = 1.12, contrast = 1.05, vignette = 0.22 }) => {
   const { gl, scene, camera, size } = useThree();
   const passes = useMemo(() => {
     const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
@@ -59,9 +61,9 @@ export const RealPost: React.FC<{
     const gtao = new GTAOPass(scene, camera, 512, 512);
     gtao.output = GTAOPass.OUTPUT.Default;
     if (aoDoubleSided) gtao.normalMaterial.side = THREE.DoubleSide;
-    if (aoSkipSeeThrough) {
-      // three only hides points and lines from the AO depth pass; also hide meshes that do not
-      // write depth or are transparent, so a flour puff does not darken the wall behind it.
+    {
+      // three only hides points and lines from the AO depth pass. Also hide cut-out cards
+      // (userData.noAO) and, if asked, meshes that are see-through or do not write depth.
       const base = (gtao as unknown as { _overrideVisibility: () => void })._overrideVisibility.bind(gtao);
       const cache = (gtao as unknown as { _visibilityCache: THREE.Object3D[] })._visibilityCache;
       (gtao as unknown as { _overrideVisibility: () => void })._overrideVisibility = () => {
@@ -70,7 +72,7 @@ export const RealPost: React.FC<{
           const m = (o as THREE.Mesh).material as THREE.Material | THREE.Material[] | undefined;
           if (!(o as THREE.Mesh).isMesh || !o.visible || !m) return;
           const mats = Array.isArray(m) ? m : [m];
-          if (mats.every((x) => x.transparent || !x.depthWrite)) {
+          if (o.userData.noAO || (aoSkipSeeThrough && mats.every((x) => x.transparent || !x.depthWrite))) {
             o.visible = false;
             cache.push(o);
           }
@@ -104,7 +106,7 @@ export const RealPost: React.FC<{
     }
     passes.gtao.blendIntensity = ao;
     passes.gtao.enabled = ao > 0;
-    gl.toneMapping = THREE.ACESFilmicToneMapping;
+    gl.toneMapping = tone === "neutral" ? THREE.NeutralToneMapping : THREE.ACESFilmicToneMapping;
     gl.toneMappingExposure = exposure;
     passes.bloomPass.strength = bloom;
     passes.bloomPass.threshold = bloomThreshold;

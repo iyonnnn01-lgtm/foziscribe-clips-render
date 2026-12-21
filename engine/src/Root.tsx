@@ -14,6 +14,8 @@ import { FarmPropsTest } from "./FarmPropsTest";
 import { MarketPropsTest } from "./MarketPropsTest";
 import { TestScene } from "./TestScene";
 import { CastTest } from "./CastTest";
+import { PropTest } from "./PropTest";
+import { FaceTest } from "./FaceTest";
 import { MotionTest } from "./MotionTest";
 import { RigTest } from "./RigTest";
 import { BoilerTest } from "./shorts/style-test/BoilerTest";
@@ -26,7 +28,9 @@ export const Root: React.FC = () => (
   <>
     <Composition id="AngleTest" component={AngleTest} durationInFrames={ANGLE_TEST_END} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="TestScene" component={TestScene} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
-    <Composition id="CastTest" component={CastTest} defaultProps={{ set: "indonesia" }} durationInFrames={30} fps={FPS} width={1600} height={800} />
+    <Composition id="CastTest" component={CastTest} defaultProps={{ set: "indonesia", rich: false, place: "museum" }} durationInFrames={30} fps={FPS} width={1600} height={800} />
+    <Composition id="PropTest" component={PropTest} defaultProps={{ rich: true }} durationInFrames={30} fps={FPS} width={1400} height={800} />
+    <Composition id="FaceTest" component={FaceTest} defaultProps={{ faces: "smile", who: "adult", rich: false }} durationInFrames={30} fps={FPS} width={1800} height={700} />
     <Composition id="MotionTest" component={MotionTest} durationInFrames={90} fps={FPS} width={1600} height={800} />
     <Composition id="RigTest" component={RigTest} defaultProps={{ bones: true }} durationInFrames={60} fps={FPS} width={1600} height={1000} />
     <Composition id="PropsTest" component={PropsTest} durationInFrames={120} fps={FPS} width={WIDTH} height={HEIGHT} />

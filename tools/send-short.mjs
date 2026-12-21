@@ -32,6 +32,8 @@ if (!existsSync(voiceDir) || !readdirSync(voiceDir).some((f) => f.startsWith("vo
 cpSync(join(ENGINE, "src"), join(REPO, "engine", "src"), { recursive: true, force: true });
 cpSync(voiceDir, join(REPO, "engine", "public", slug), { recursive: true, force: true });
 if (existsSync(join(ENGINE, "public", "sfx"))) cpSync(join(ENGINE, "public", "sfx"), join(REPO, "engine", "public", "sfx"), { recursive: true, force: true });
+// Props downloaded with fetch-prop.mjs (the avatars are already in this repo).
+if (existsSync(join(ENGINE, "public", "props"))) cpSync(join(ENGINE, "public", "props"), join(REPO, "engine", "public", "props"), { recursive: true, force: true });
 cpSync(join(ENGINE, "package.json"), join(REPO, "engine", "package.json"), { force: true });
 cpSync(join(ENGINE, "package-lock.json"), join(REPO, "engine", "package-lock.json"), { force: true });
 

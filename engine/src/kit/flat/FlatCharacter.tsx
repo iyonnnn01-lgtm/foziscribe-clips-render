@@ -1,17 +1,14 @@
 import * as THREE from "three";
 import { useMemo } from "react";
 import { useCurrentFrame } from "remotion";
-import { Card } from "../cast2d/Card";
-import { drawPerson, type Wear } from "../cast2d/person";
-import { solve, type Act } from "../cast2d/skeleton";
-import { WARDROBE, type CastName } from "../cast2d/wardrobe";
-import type { Face } from "../cast2d/face";
-import { FACES } from "../cast2d/faces";
+import { Character, CAST, type CastName, type Wear } from "../Character";
+import type { PoseName as EnginePose } from "../poses";
+import { FACE_LEAD } from "../timeline";
 
-// The same 2D cast as <Character> (cast2d/), at real size, for the semi-realistic style.
-//  - It NEVER hops or bounces. The feet stay on `position` for the whole shot (a fixed mark).
+// The same people as <Character> (Rocketbox avatars), at real size, for the semi-realistic style.
+//  - It never hops or bounces: the feet stay on `position` for the whole shot (a fixed mark).
 //  - Use the SAME mark for a character in every shot of a scene, and keep the camera on one side.
-//  - Size is real: kid ≈ 1.3 m, adult ≈ 1.75 m. Build props at real size around them.
+//  - Size is real: kid about 1.3 m, adult about 1.75 m. Build props at real size around them.
 //
 // <FlatPerson who="kid" position={[0.9,0,0.2]} facing="left"
 //   poses={[{ at: 30, pose: "point" }]} faces={[{ at: 60, face: "wow" }]} talk={[[60, 100]]} />
@@ -37,7 +34,7 @@ export const LOOKS: Record<string, Look> = {
 };
 
 export type FlatPersonProps = {
-  who?: keyof typeof LOOKS | Look | CastName | Wear; // wardrobe names dress the story, see cast2d/wardrobe.ts
+  who?: CastName | Wear | keyof typeof LOOKS | Look; // cast names dress the story (kit/rig/cast.ts)
   position: [number, number, number];
   facing?: "left" | "right";
   startPose?: PoseName;
@@ -52,63 +49,22 @@ export type FlatPersonProps = {
   seed?: number;
 };
 
-// [hand on the facing side, other hand]
-const ARMS: Record<PoseName, [string, string]> = {
-  idle: ["hang", "hang"], point: ["point", "hang"], pointUp: ["up", "hang"], wave: ["wave", "hang"], think: ["cheek", "hang"],
-  armsUp: ["up", "up"], shrug: ["shrug", "shrug"], hips: ["hip", "hip"], present: ["present", "hang"], reach: ["offer", "present"],
-  scared: ["cover", "cover"], cheer: ["up", "wave"],
-};
-const FACE: Record<FaceName, Face> = {
-  neutral: FACES.neutral, smile: FACES.smile, happy: { eyes: "happy", mouth: "laugh", brows: "up" },
-  wow: { eyes: "shock", mouth: "O", brows: "up" }, thinking: FACES.thinking,
-  worried: { eyes: "dot", mouth: "frown", brows: "worried", extras: ["sweat"] }, proud: { eyes: "happy", mouth: "smileWide", brows: "up" },
+const POSE: Record<PoseName, EnginePose> = { idle: "idle", point: "point", pointUp: "pointUp", wave: "wave", think: "think", armsUp: "armsUp", shrug: "shrug", hips: "handsOnHips", present: "present", reach: "offer", scared: "cower", cheer: "celebrate" };
+const FACE: Record<FaceName, string> = { neutral: "neutral", smile: "smile", happy: "happy", wow: "shocked", thinking: "thinking", worried: "sad", proud: "proud" };
+
+const castOf = (who: NonNullable<FlatPersonProps["who"]>): CastName | Wear => {
+  if (typeof who === "string") return (who in CAST ? who : "adult") as CastName;
+  if ("avatar" in who) return who;
+  return who.height < 1.5 ? "kid" : "adult"; // an old Look: pick by height
 };
 
-const wearOf = (who: NonNullable<FlatPersonProps["who"]>): Wear & { height?: number } => {
-  if (typeof who === "string" && !(who in LOOKS)) return WARDROBE[who as CastName];
-  const L = typeof who === "string" ? LOOKS[who] : who;
-  if (!("shirt" in L)) return L as Wear;
-  return {
-    body: L.shirt, legs: L.pants, shoes: L.shoes, hairColor: L.hair, hair: L.hairStyle === "bun" ? "bun" : "short",
-    hat: L.hat ? "hardhat" : undefined, hatColor: L.hat, size: L.height < 1.5 ? "kid" : "adult", height: L.height,
-  };
-};
-
-export const FlatPerson: React.FC<FlatPersonProps> = ({ who = "kid", position, facing = "right", startPose = "idle", poses = [], startFace = "smile", faces = [], talk = [], snap = 7, tint = "#cccccc", shadow = 0.55, seed = 1 }) => {
-  const frame = useCurrentFrame();
-  const o = useMemo(() => wearOf(who), [who]);
-  const right = facing === "right";
-  const size = o.size ?? "adult";
-  // Hold the last key, blend from the previous one over `snap` frames (no overshoot).
-  let prev = startPose, cur = startPose, t0 = -999;
-  for (const k of [...poses].sort((a, b) => a.at - b.at)) if (frame >= k.at) { prev = cur; cur = k.pose; t0 = k.at; }
-  const t = Math.min(1, Math.max(0, (frame - t0) / snap));
-  const k = t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-  const hand = (i: number) => {
-    const slot = (i === 1) === right ? 0 : 1; // the facing side gets the gesture
-    return { from: ARMS[prev][slot], to: ARMS[cur][slot], t: k };
-  };
-  const sk = solve({ size, hands: [hand(0), hand(1)] as Act["hands"], breathe: Math.sin((frame + seed * 13) / 22) });
-  let face = startFace;
-  for (const f of faces) if (frame >= f.at) face = f.face;
-  const talking = talk.some(([a, b]) => frame >= a && frame < b);
-  const shown: Face = talking && Math.floor(frame / 3) % 2 === 0 ? { ...FACE[face], mouth: "o" as const } : FACE[face];
-  const blink = (frame + seed * 41) % 97 < 3 ? 1 : 0;
-
-  // Real size: the drawing is 777 units tall for an adult and 601 for a kid.
-  const child = size === "kid";
-  const unit = (o.height ?? (child ? 1.3 : 1.75)) / (child ? 601 : 777);
-
-  return (
-    <group position={position}>
-      <Card unit={unit} tint={tint} draw={(g, cameraYaw) => {
-        const a = (right ? 0.6 : -0.6) - cameraYaw;
-        drawPerson(g, o, sk, { face: shown, blink, yaw: Math.atan2(Math.sin(a), Math.cos(a)) });
-      }} />
-      <ContactShadow radius={0.32 * (child ? 0.85 : 1)} strength={shadow} />
-    </group>
-  );
-};
+export const FlatPerson: React.FC<FlatPersonProps> = ({ who = "kid", position, facing = "right", startPose = "idle", poses = [], startFace = "smile", faces = [], talk = [] }) => (
+  <Character
+    who={castOf(who)} position={position} facing={facing === "right" ? 0.55 : -0.55} world={1} alive={false} talk={talk}
+    poses={[{ at: 0, value: POSE[startPose] }, ...poses.map((p) => ({ at: p.at, value: POSE[p.pose] }))]}
+    startFace={FACE[startFace] as "smile"} faces={faces.map((f) => ({ word: f.at + FACE_LEAD, face: FACE[f.face] as "smile" }))}
+  />
+);
 
 // Soft dark disc on the floor under feet / prop bases. Grounds anything.
 export const ContactShadow: React.FC<{ radius?: number; strength?: number; position?: [number, number, number]; stretch?: number }> = ({ radius = 0.4, strength = 0.5, position = [0, 0.004, 0], stretch = 1 }) => {

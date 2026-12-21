@@ -5,16 +5,14 @@ import { interpolate, useCurrentFrame } from "remotion";
 import { ContactShadow } from "./shapes";
 import { easeBack, easeInOut, easeOut, FACE_LEAD, faceAt, type FaceKey, GESTURE_FRAMES, HEAD_TRAIL, keyed, type Key } from "./timeline";
 import { POSES, type Pose, type PoseName } from "./poses";
-import { Card } from "./cast2d/Card";
-import { drawPerson, type Wear } from "./cast2d/person";
-import { emotion, gesture, still, talking, type Motion } from "./cast2d/acting";
-import { FACES } from "./cast2d/faces";
-import { solve, view, type Act, type V } from "./cast2d/skeleton";
-import { WARDROBE, type CastName } from "./cast2d/wardrobe";
-import type { Face } from "./cast2d/face";
+import { Rocketbox } from "./rig/Rocketbox";
+import { emotion, gesture, still, talking, type Motion } from "./rig/acting";
+import { avatarRow, CAST, dimsOf, isChild, resolveWear, WORLD, type CastName, type Wear } from "./rig/cast";
+import { EXPR, mixWeights, SPEECH } from "./rig/expressions";
+import { solve, type Act } from "./rig/skeleton";
 
 export type { CastName, Wear };
-export const CAST = WARDROBE;
+export { CAST, WORLD };
 
 export type Held = {
   node: React.ReactNode;
@@ -45,14 +43,11 @@ export type CharacterProps = {
   talk?: [number, number][];
   // Size of the acting: 0.5 = subtle, 1 = normal, 1.4 = very big.
   energy?: number;
+  // Size of everything: WORLD (1.45) for the toon places, 1 for real size.
+  world?: number;
   // Draw the skeleton over the character (to check a pose).
   bones?: boolean;
 };
-
-const resolveWear = (who: CastName | Wear): Wear => (typeof who === "string" ? (WARDROBE[who] as Wear) : who);
-
-// World size of one drawing unit: an adult stands about 2.6 high, a kid about 2.0.
-const UNIT = 2.6 / 777;
 
 // Hand gestures [screen left, screen right] for each named pose.
 const ARMS: Record<PoseName, [string, string]> = {
@@ -84,13 +79,13 @@ const handsAt = (frame: number, keys: Key<PoseName | Pose>[], easing: (t: number
 
 /** World position of a hand in a pose, for passing things from one character to another. */
 export const handWorld = (who: CastName | Wear, position: [number, number, number], facing: number, pose: PoseName | Pose, side: 1 | -1) => {
-  const name = nameOf(pose);
-  const sk = solve({ size: resolveWear(who).size ?? "adult", sit: name === "sit", hands: [0, 1].map((i) => ({ from: ARMS[name][i], to: ARMS[name][i], t: 1 })) as Act["hands"] });
-  const [x, y, z] = view(sk.hands[side === 1 ? 1 : 0], facing);
-  return [position[0] + x * UNIT, position[1] + y * UNIT, position[2] + z * UNIT] as [number, number, number];
+  const name = nameOf(pose), wear = resolveWear(who);
+  const sk = solve({ dims: dimsOf(wear.avatar), sit: name === "sit", hands: [0, 1].map((i) => ({ from: ARMS[name][i], to: ARMS[name][i], t: 1 })) as Act["hands"] });
+  const h = sk.hands[side === 1 ? 1 : 0], k = (wear.scale ?? 1) * WORLD;
+  const c = Math.cos(facing), s = Math.sin(facing);
+  return [position[0] + (h[0] * c + h[2] * s) * k, position[1] + h[1] * k, position[2] + (-h[0] * s + h[2] * c) * k] as [number, number, number];
 };
 
-// A 0→1→0 bump over `len` frames starting at `d` = 0.
 const bump = (d: number, len: number) => (d >= 0 && d < len ? Math.sin((Math.PI * d) / len) : 0);
 
 const POSE_KEYS = Object.keys(POSES.idle) as (keyof Pose)[];
@@ -104,17 +99,19 @@ const poseAt = (frame: number, keys: Key<PoseName | Pose>[], trail = 0, easing =
   return out;
 };
 
-// The expression now showing, and how long ago it started.
+// The expression now showing, how long ago it started, and the one before it.
 const faceNow = (keys: FaceKey[], start: FaceKey["face"] | undefined, frame: number) => {
-  let face = start ?? "neutral";
-  let since = 0;
-  for (const k of [...keys].sort((x, y) => x.word - y.word)) if (frame >= k.word - FACE_LEAD) { face = k.face; since = k.word - FACE_LEAD; }
-  return { name: typeof face === "string" ? face : "neutral", age: frame - since };
+  const name = (f: FaceKey["face"] | undefined) => (typeof f === "string" ? f : "neutral");
+  let face = name(start), prev = face, since = 0;
+  for (const k of [...keys].sort((x, y) => x.word - y.word)) if (frame >= k.word - FACE_LEAD) { prev = face; face = name(k.face); since = k.word - FACE_LEAD; }
+  return { name: face, prev, age: frame - since };
 };
 
-export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones, talk = [], energy = 1 }) => {
+export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones, talk = [], energy = 1, world = WORLD }) => {
   const frame = useCurrentFrame();
   const o = useMemo(() => ({ ...resolveWear(who), ...wear }) as Wear, [who, wear]);
+  const dims = useMemo(() => dimsOf(o.avatar), [o.avatar]);
+  const child = isChild(o.avatar);
   const ease = alive ? easeBack : easeOut;
   const pose = { ...poseAt(frame, poses, 0, ease) };
   const headPose = { ...poseAt(frame, poses, HEAD_TRAIL, ease) };
@@ -188,7 +185,7 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     const z = walk.from[1] + (walk.to[1] - walk.from[1]) * t;
     pos = [x, position[1], z];
     const dist = Math.hypot(walk.to[0] - walk.from[0], walk.to[1] - walk.from[1]) * t;
-    const stride = o.size === "kid" ? 0.62 : 0.9;
+    const stride = (child ? 0.5 : 0.7) * (o.scale ?? 1) * world;
     walkPhase = (dist / stride) * Math.PI;
     walking = frame > walk.start && frame < walk.end;
     // Face the way you walk; after arriving, turn to `facing` over 6 frames.
@@ -196,50 +193,55 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     face = frame <= walk.end ? heading : interpolate(frame, [walk.end, walk.end + 6], [heading, facing], { extrapolateRight: "clamp", easing: easeOut });
   }
   const sit = pose.rHip < -1;
-  const size = o.size ?? "adult";
-  const named = FACES[mood.name] ?? FACES.neutral;
-  const resting = mood.name === "neutral" || mood.name === "smile";
-  const shown: Face = { ...named, ...(resting ? o.face : {}) };
-  if (speaking) shown.mouth = (["O", "grin", "dash", "laugh", "o"] as const)[Math.floor(offset / 3) % 5];
+  const k = dims.unit; // acting is written in drawing units
   const seed = position[0] * 7.3 + position[2] * 3.1;
   const act: Act = {
-    size, sit,
+    dims, sit,
     lean: pose.lean, tilt: pose.tilt, crouch: sit ? 0 : pose.crouch,
     walking, step: walkPhase,
-    headX: headPose.headX, headZ: headPose.headZ, headY: headPose.headY,
+    headX: headPose.headX, headZ: headPose.headZ, headY: 0,
     breathe: alive ? Math.sin((frame / 30) * Math.PI * 0.77 + seed) : 0,
     hands,
-    handShift: motion.hands,
-    footLift: motion.feet,
+    handShift: motion.hands.map((h) => [h[0] * k, h[1] * k, h[2] * k]) as Act["handShift"],
+    footLift: [motion.feet[0] * k, motion.feet[1] * k],
   };
   const sk = solve(act);
-  const extra = (side: 1 | -1) => sk.hands[side === 1 ? 1 : 0];
+
+  // face: ease from the previous expression into the new one, then add speech
+  const rest = EXPR[mood.name === "neutral" || mood.name === "smile" ? (o.face ?? mood.name) : mood.name] ?? {};
+  const before = EXPR[mood.prev] ?? {};
+  const weights = mixWeights(before, rest, Math.min(1, (mood.age + 1) / 6));
+  for (const key of Object.keys(weights)) weights[key] *= 1.45; // the avatars' faces are subtle: cartoon acting needs more
+  const closed = blink > 0.5 ? 1 : 0;
+  weights.EyeBlinkLeft = Math.max(weights.EyeBlinkLeft ?? 0, closed);
+  weights.EyeBlinkRight = Math.max(weights.EyeBlinkRight ?? 0, closed);
+  let speech: { shape: string; amount: number } | null = null;
+  if (speaking) {
+    const step = Math.floor(offset / 3);
+    const open = Math.sin(offset * 0.9) * 0.5 + 0.5;
+    speech = { shape: SPEECH[step % SPEECH.length], amount: 0.35 + 0.55 * open };
+    weights.JawOpen = Math.max(weights.JawOpen ?? 0, 0.1 + 0.25 * open);
+  }
 
   const held = hold.filter((x) => frame >= (x.from ?? -1e9) && frame < (x.to ?? 1e9));
+  const sc = (o.scale ?? 1) * world;
+  const rotY = (v: [number, number, number]): [number, number, number] => { const c = Math.cos(face), s = Math.sin(face); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
   return (
     <>
-      <ContactShadow r={size === "kid" ? 0.34 : 0.45} position={[pos[0], position[1], pos[2]]} />
-      <group position={[pos[0] + motion.dx, position[1] + Math.max(0, lift), pos[2]]} scale={[1 + squash * 0.5, 1 - squash, 1]}>
-        <Card
-          unit={UNIT}
-          draw={(g, cameraYaw) => {
-            // how far the character is turned away from the camera
-            const yaw = Math.atan2(Math.sin(face - cameraYaw), Math.cos(face - cameraYaw));
-            drawPerson(g, o, sk, { bones, face: shown, blink, yaw, headYaw: headPose.headY, headPitch: headPose.headX, headRoll: headPose.headZ * 0.8, t: offset });
-          }}
-        >
-          {held.map((x, i) => {
-            const k = x.from === undefined ? 1 : interpolate(frame, [x.from, x.from + 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: easeBack });
-            const hand = view(extra(x.side ?? 1) as V, face);
-            const off = x.offset ?? [0, 0, 0];
-            return (
-              <group key={i} position={[hand[0] * UNIT + off[0], hand[1] * UNIT + off[1], Math.max(0.1, hand[2] * UNIT) + off[2]]} rotation={x.rotation ?? [0, 0, 0]} scale={[k, k, k]}>
-                {x.node}
-              </group>
-            );
-          })}
-        </Card>
+      <ContactShadow r={child ? 0.4 : 0.55} position={[pos[0], position[1], pos[2]]} />
+      <group position={[pos[0] + motion.dx, position[1] + Math.max(0, lift), pos[2]]} rotation={[0, face, 0]} scale={[sc * (1 + squash * 0.5), sc * (1 - squash), sc * (1 + squash * 0.5)]}>
+        <Rocketbox id={o.avatar} wear={o} sk={sk} headYaw={headPose.headY} weights={weights} speech={speech} bones={bones} />
       </group>
+      {held.map((x, i) => {
+        const kk = x.from === undefined ? 1 : interpolate(frame, [x.from, x.from + 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: easeBack });
+        const hand = rotY(sk.hands[(x.side ?? 1) === 1 ? 1 : 0].map((v) => v * sc) as [number, number, number]);
+        const off = x.offset ?? [0, 0, 0];
+        return (
+          <group key={i} position={[pos[0] + hand[0] + off[0], position[1] + hand[1] + off[1], pos[2] + hand[2] + off[2]]} rotation={x.rotation ?? [0, 0, 0]} scale={[kk, kk, kk]}>
+            {x.node}
+          </group>
+        );
+      })}
     </>
   );
 };
