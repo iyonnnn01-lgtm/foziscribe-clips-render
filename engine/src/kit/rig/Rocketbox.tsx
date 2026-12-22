@@ -22,6 +22,33 @@ export type RigProps = {
   bones?: boolean;
 };
 
+// Make the avatars' materials look modern: sharp textures, a soft warm glow at the skin's edge (a cheap
+// stand-in for light scattering under the skin), a little shine on the face, and crisp hair.
+const tuned = new WeakSet<THREE.Material>();
+const modernize = (m: THREE.MeshStandardMaterial): THREE.Material => {
+  for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.alphaMap]) if (t) { t.anisotropy = 16; t.needsUpdate = true; }
+  if (tuned.has(m)) return m;
+  if (/opacity/i.test(m.name)) { // hair and lashes: cut-out cards, no sorting problems
+    m.transparent = false; m.alphaTest = 0.42; m.depthWrite = true; m.alphaToCoverage = true; m.side = THREE.DoubleSide; m.roughness = 0.55;
+    tuned.add(m);
+    return m;
+  }
+  const skin = /head/i.test(m.name), amount = skin ? 0.16 : 0.04;
+  const p = new THREE.MeshPhysicalMaterial({
+    name: m.name, map: m.map, normalMap: m.normalMap, normalScale: new THREE.Vector2(1.15, 1.15), roughnessMap: m.roughnessMap, metalness: 0, roughness: 1,
+    sheen: skin ? 0.6 : 0.25, sheenRoughness: 0.45, sheenColor: new THREE.Color(skin ? "#ff9a7a" : "#ffffff"), clearcoat: skin ? 0.12 : 0, clearcoatRoughness: 0.35, envMapIntensity: 0.9,
+  });
+  p.onBeforeCompile = (s) => {
+    s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", `
+      float sssEdge = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 3.0);
+      outgoingLight += vec3(1.0, 0.42, 0.3) * diffuseColor.rgb * sssEdge * ${amount.toFixed(3)} * 4.0;
+      #include <opaque_fragment>`);
+  };
+  p.customProgramCacheKey = () => `avatar-${skin ? "skin" : "body"}`;
+  tuned.add(p);
+  return p;
+};
+
 const part = (geo: THREE.BufferGeometry, color: string, rough = 0.7, metal = 0) => (
   <mesh geometry={geo} castShadow receiveShadow>
     <meshStandardMaterial color={color} roughness={rough} metalness={metal} side={THREE.DoubleSide} />
@@ -121,6 +148,11 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
     const skinned: THREE.SkinnedMesh[] = [];
     scene.traverse((o) => {
       const m = o as THREE.SkinnedMesh;
+      if (m.isSkinnedMesh || (o as THREE.Mesh).isMesh) {
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        const next = mats.map((x) => modernize(x as THREE.MeshStandardMaterial));
+        m.material = Array.isArray(m.material) ? next : next[0];
+      }
       if (m.isSkinnedMesh) { skinned.push(m); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; }
     });
     scene.updateMatrixWorld(true);

@@ -7,7 +7,7 @@
 //
 // Uses the git login you already have (no token is read or stored here).
 // NOTE: in a public repo everything you send, including the voice file, is public.
-import { cpSync, existsSync, readdirSync, readFileSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { homedir } from "node:os";
 import { dirname, join, resolve } from "node:path";
@@ -32,6 +32,23 @@ if (!existsSync(voiceDir) || !readdirSync(voiceDir).some((f) => f.startsWith("vo
 cpSync(join(ENGINE, "src"), join(REPO, "engine", "src"), { recursive: true, force: true });
 cpSync(voiceDir, join(REPO, "engine", "public", slug), { recursive: true, force: true });
 if (existsSync(join(ENGINE, "public", "sfx"))) cpSync(join(ENGINE, "public", "sfx"), join(REPO, "engine", "public", "sfx"), { recursive: true, force: true });
+// The people used by this short: the avatars are big, so only they travel with the render branch.
+{
+  const cast = readFileSync(join(ENGINE, "src", "kit", "rig", "cast.ts"), "utf8");
+  const byName = Object.fromEntries([...cast.matchAll(/\b(\w+): w\("([A-Za-z_0-9]+)"/g)].map((m) => [m[1], m[2]]));
+  const text = readdirSync(join(ENGINE, "src", "shorts", slug), { recursive: true }).filter((f) => /\.tsx?$/.test(String(f))).map((f) => readFileSync(join(ENGINE, "src", "shorts", slug, String(f)), "utf8")).join("\n");
+  const ids = new Set([...text.matchAll(/\b([A-Z][a-z]+_(?:[A-Z][a-z]+_)?\d\d)\b/g)].map((m) => m[1]));
+  for (const [name, id] of Object.entries(byName)) if (new RegExp(`["'\`]${name}["'\`]`).test(text)) ids.add(id);
+  const missing = [];
+  for (const id of ids) {
+    const from = join(ENGINE, "public", "avatars", `${id}.glb`);
+    if (!existsSync(from)) { missing.push(id); continue; }
+    mkdirSync(join(REPO, "engine", "public", "avatars"), { recursive: true });
+    cpSync(from, join(REPO, "engine", "public", "avatars", `${id}.glb`));
+  }
+  console.log(`avatars sent: ${[...ids].filter((i) => !missing.includes(i)).join(", ") || "none"}`);
+  if (missing.length) { console.error(`Missing avatars: ${missing.join(", ")}. Run: node scripts/fetch-avatar.mjs ${missing.join(" ")}`); process.exit(1); }
+}
 // Props downloaded with fetch-prop.mjs (the avatars are already in this repo).
 if (existsSync(join(ENGINE, "public", "props"))) cpSync(join(ENGINE, "public", "props"), join(REPO, "engine", "public", "props"), { recursive: true, force: true });
 cpSync(join(ENGINE, "package.json"), join(REPO, "engine", "package.json"), { force: true });

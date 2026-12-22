@@ -97,7 +97,10 @@ export const Rich: React.FC<{
   shafts?: { from: V3; to: V3; width?: number; strength?: number }[];
   dust?: boolean;
   exposure?: number; bloom?: number; ao?: number; saturation?: number; vignette?: number;
-}> = ({ place, preset, center = [0, 1.2, 0], shafts = [], dust = false, exposure, bloom, ao, saturation, vignette }) => {
+  /** "cartoon" keeps the flat colours true; "real" uses film tone mapping, firmer contrast and tighter shadows. */
+  look?: "cartoon" | "real";
+}> = ({ place, preset, center = [0, 1.2, 0], shafts = [], dust = false, exposure, bloom, ao, saturation, vignette, look = "cartoon" }) => {
+  const real = look === "real";
   const name = preset ?? (place ? PLACE_PRESET[place] : "indoor");
   const p = PRESETS[name];
   const { gl, scene } = useThree();
@@ -143,15 +146,15 @@ export const Rich: React.FC<{
       <directionalLight
         userData={{ rich: true }}
         position={pos} target={target} intensity={p.power} color={p.warm} castShadow
-        shadow-mapSize={[2048, 2048]} shadow-radius={5} shadow-bias={-0.0004} shadow-normalBias={0.03}
-        shadow-camera-left={-p.span} shadow-camera-right={p.span} shadow-camera-top={p.span} shadow-camera-bottom={-p.span}
+        shadow-mapSize={[4096, 4096]} shadow-radius={real ? 2.2 : 5} shadow-bias={-0.0004} shadow-normalBias={0.03}
+        shadow-camera-left={-p.span * (real ? 0.7 : 1)} shadow-camera-right={p.span * (real ? 0.7 : 1)} shadow-camera-top={p.span * (real ? 0.7 : 1)} shadow-camera-bottom={-p.span * (real ? 0.7 : 1)}
         shadow-camera-near={0.5} shadow-camera-far={60}
       />
       {/* rim: a cool kick from behind that separates the silhouettes from the background */}
       <directionalLight userData={{ rich: true }} position={rimPos} target={target} intensity={p.rim} color={p.rimColor} />
       {shafts.map((s, i) => <LightShaft key={i} from={s.from} to={s.to} width={s.width} strength={s.strength ?? 0.2} color={p.warm} />)}
       {dust && <Dust center={center} size={[5, 3, 4]} count={46} color={p.warm} />}
-      <RealPost ao={ao ?? p.ao} aoRadius={0.9} bloom={bloom ?? p.bloom} bloomThreshold={p.bloomThreshold} exposure={exposure ?? p.exposure} saturation={saturation ?? p.saturation} contrast={p.contrast} vignette={vignette ?? p.vignette} aoSkipSeeThrough tone="neutral" />
+      <RealPost ao={ao ?? p.ao * (real ? 1.35 : 1)} aoRadius={real ? 0.6 : 0.9} bloom={bloom ?? p.bloom * (real ? 0.7 : 1)} bloomThreshold={p.bloomThreshold} exposure={exposure ?? p.exposure * (real ? 0.92 : 1)} saturation={saturation ?? (real ? 1.02 : p.saturation)} contrast={real ? p.contrast + 0.05 : p.contrast} vignette={vignette ?? p.vignette * (real ? 1.2 : 1)} aoSkipSeeThrough tone={real ? "aces" : "neutral"} />
     </>
   );
 };

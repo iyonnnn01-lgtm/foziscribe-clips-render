@@ -179,6 +179,7 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
 - **Props:** `<Prop src="props/x.glb" height={m} />` for models from Google Poly, SimReady, 0 A.D. and the
   Retro3D collection: `scripts/find-asset.mjs`, `scripts/fetch-prop.mjs`, `scripts/credits.mjs`.
 - **Light:** put `<Rich place="..."/>` last in the canvas: sky light, soft shadows, rim, ambient occlusion, bloom.
+  `look="real"` for the sharpest, most realistic people (film tone mapping, firmer contrast, skin glow).
 - **Two-shots:** heads read ~1.4 m wide on screen. Stand two characters ≥1.6 m apart, turned ±0.55
   toward each other (not ±π/2: profiles hide the faces), and frame them `medium` or `side`.
 - **Faces (20):** neutral, happy, smile, smug, shocked, panic, scared, confused, thinking, dizzy,
