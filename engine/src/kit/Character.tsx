@@ -8,7 +8,7 @@ import { POSES, type Pose, type PoseName } from "./poses";
 import { Rocketbox } from "./rig/Rocketbox";
 import { emotion, gesture, still, talking, type Motion } from "./rig/acting";
 import { avatarRow, CAST, dimsOf, isChild, resolveWear, WORLD, type CastName, type Wear } from "./rig/cast";
-import { EXPR, mixWeights, SPEECH } from "./rig/expressions";
+import { EXPR, mixWeights, SPEECH, visemesOf } from "./rig/expressions";
 import { solve, type Act } from "./rig/skeleton";
 
 export type { CastName, Wear };
@@ -39,7 +39,11 @@ export type CharacterProps = {
   alive?: boolean;
   // Props held in a hand (side 1 = right, -1 = left).
   hold?: Held[];
-  // Frame ranges when this character speaks: the mouth moves and the body follows the words.
+  // The words this character says (speechOf(WORDS, first, last)): the mouth follows the letters, in time.
+  speech?: { text: string; from: number; to: number }[];
+  // Where this character looks: a world position (the other person). The head turns to it, within reason.
+  gaze?: [number, number, number];
+  // Frame ranges when this character speaks, if you have no words: the mouth moves and the body follows.
   talk?: [number, number][];
   // Size of the acting: 0.5 = subtle, 1 = normal, 1.4 = very big.
   energy?: number;
@@ -107,7 +111,7 @@ const faceNow = (keys: FaceKey[], start: FaceKey["face"] | undefined, frame: num
   return { name: face, prev, age: frame - since };
 };
 
-export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones, talk = [], energy = 1, world = WORLD }) => {
+export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 0, 0], facing = 0, poses = [], faces = [], startFace, walk, nods = [], alive = true, hold = [], bones, talk = [], speech: said = [], gaze, energy = 1, world = WORLD }) => {
   const frame = useCurrentFrame();
   const o = useMemo(() => ({ ...resolveWear(who), ...wear }) as Wear, [who, wear]);
   const dims = useMemo(() => dimsOf(o.avatar), [o.avatar]);
@@ -156,7 +160,8 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   const mood = faceNow(faces, startFace, frame);
   const hands = handsAt(frame, poses, ease);
   const motion: Motion = still();
-  const speaking = talk.some(([a, b]) => frame >= a && frame < b);
+  const word = said.find((s) => frame >= s.from && frame < s.to + 2);
+  const speaking = !!word || talk.some(([a, b]) => frame >= a && frame < b);
   const offset = frame + Math.abs(position[0] * 17 + position[2] * 11);
   if (alive) {
     emotion(motion, mood.name, mood.age, offset);
@@ -193,6 +198,11 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     face = frame <= walk.end ? heading : interpolate(frame, [walk.end, walk.end + 6], [heading, facing], { extrapolateRight: "clamp", easing: easeOut });
   }
   const sit = pose.rHip < -1;
+  if (gaze) { // head turns toward what it looks at, up to about 50 degrees from the body's direction
+    const want = Math.atan2(gaze[0] - pos[0], gaze[2] - pos[2]);
+    const diff = Math.atan2(Math.sin(want - face), Math.cos(want - face));
+    headPose.headY += Math.max(-0.9, Math.min(0.9, diff)) * 0.85;
+  }
   const k = dims.unit; // acting is written in drawing units
   const seed = position[0] * 7.3 + position[2] * 3.1;
   const act: Act = {
@@ -216,7 +226,14 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   weights.EyeBlinkLeft = Math.max(weights.EyeBlinkLeft ?? 0, closed);
   weights.EyeBlinkRight = Math.max(weights.EyeBlinkRight ?? 0, closed);
   let speech: { shape: string; amount: number } | null = null;
-  if (speaking) {
+  if (word) {
+    // each letter group gets an equal slice of the word; the mouth opens and closes inside its slice
+    const vs = visemesOf(word.text), span = Math.max(2, word.to - word.from), at = (frame - word.from) / span;
+    const i = Math.min(vs.length - 1, Math.max(0, Math.floor(at * vs.length))), f = Math.min(1, Math.max(0, at * vs.length - i));
+    const env = frame >= word.to ? Math.max(0, 1 - (frame - word.to) / 2) : Math.pow(Math.sin(Math.PI * Math.min(1, Math.max(0.12, f))), 0.6);
+    speech = { shape: vs[i].shape, amount: vs[i].weight * env };
+    weights.JawOpen = Math.max(weights.JawOpen ?? 0, vs[i].weight * env * 0.32);
+  } else if (speaking) {
     const step = Math.floor(offset / 3);
     const open = Math.sin(offset * 0.9) * 0.5 + 0.5;
     speech = { shape: SPEECH[step % SPEECH.length], amount: 0.35 + 0.55 * open };
@@ -228,7 +245,7 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   const rotY = (v: [number, number, number]): [number, number, number] => { const c = Math.cos(face), s = Math.sin(face); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
   return (
     <>
-      <ContactShadow r={child ? 0.4 : 0.55} position={[pos[0], position[1], pos[2]]} />
+      <ContactShadow r={child ? 0.3 : 0.4} opacity={0.12} position={[pos[0], position[1], pos[2]]} />
       <group position={[pos[0] + motion.dx, position[1] + Math.max(0, lift), pos[2]]} rotation={[0, face, 0]} scale={[sc * (1 + squash * 0.5), sc * (1 - squash), sc * (1 + squash * 0.5)]}>
         <Rocketbox id={o.avatar} wear={o} sk={sk} headYaw={headPose.headY} weights={weights} speech={speech} bones={bones} />
       </group>

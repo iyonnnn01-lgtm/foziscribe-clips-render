@@ -101,7 +101,9 @@ export const Rich: React.FC<{
   look?: "cartoon" | "real";
 }> = ({ place, preset, center = [0, 1.2, 0], shafts = [], dust = false, exposure, bloom, ao, saturation, vignette, look = "cartoon" }) => {
   const real = look === "real";
-  const name = preset ?? (place ? PLACE_PRESET[place] : "indoor");
+  const { scene: sc } = useThree();
+  const here = place ?? (sc.userData.place as PlaceName | undefined);
+  const name = preset ?? (here ? PLACE_PRESET[here] : "indoor");
   const p = PRESETS[name];
   const { gl, scene } = useThree();
   gl.shadowMap.enabled = true;

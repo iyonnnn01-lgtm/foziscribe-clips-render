@@ -1,5 +1,5 @@
 import { Audio, staticFile, useVideoConfig } from "remotion";
-import { ThreeCanvas } from "@remotion/three";
+import { Stage } from "../../kit/Stage";
 import { CameraRig, angle } from "../../kit/Camera";
 import { Captions } from "../../kit/Captions";
 import { Character } from "../../kit/Character";
@@ -20,10 +20,7 @@ import WORDS from "./words.json";
 const w = (n: number) => msToFrame(WORDS[n].startMs);
 export const END = msToFrame(WORDS[WORDS.length - 1].endMs + 500);
 
-const Canvas: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { width, height } = useVideoConfig();
-  return <ThreeCanvas width={width} height={height}>{children}</ThreeCanvas>;
-};
+const Canvas = Stage;
 
 type V3 = [number, number, number];
 const chest = (x: number, z = 0): V3 => [x, 1.2, z];

@@ -11,6 +11,10 @@ export const DISSOLVE = 6;
 
 export const msToFrame = (ms: number, fps = 30) => Math.round((ms / 1000) * fps);
 
+/** Words from words.json (index a to b, inclusive) as frame ranges, for <Character speech={...}>. */
+export const speechOf = (words: { text: string; startMs: number; endMs: number }[], a: number, b: number) =>
+  words.slice(a, b + 1).map((w) => ({ text: w.text, from: msToFrame(w.startMs), to: msToFrame(w.endMs) }));
+
 // The frame a gesture should finish on, for a word starting at `wordFrame`.
 export const beat = (wordFrame: number) => wordFrame - GESTURE_LEAD;
 

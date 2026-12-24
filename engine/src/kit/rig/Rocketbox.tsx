@@ -28,11 +28,7 @@ const tuned = new WeakSet<THREE.Material>();
 const modernize = (m: THREE.MeshStandardMaterial): THREE.Material => {
   for (const t of [m.map, m.normalMap, m.roughnessMap, m.metalnessMap, m.alphaMap]) if (t) { t.anisotropy = 16; t.needsUpdate = true; }
   if (tuned.has(m)) return m;
-  if (/opacity/i.test(m.name)) { // hair and lashes: cut-out cards, no sorting problems
-    m.transparent = false; m.alphaTest = 0.42; m.depthWrite = true; m.alphaToCoverage = true; m.side = THREE.DoubleSide; m.roughness = 0.55;
-    tuned.add(m);
-    return m;
-  }
+  if (/opacity/i.test(m.name)) { tuned.add(m); return m; } // hair and lashes keep their own settings
   const skin = /head/i.test(m.name), amount = skin ? 0.16 : 0.04;
   const p = new THREE.MeshPhysicalMaterial({
     name: m.name, map: m.map, normalMap: m.normalMap, normalScale: new THREE.Vector2(1.15, 1.15), roughnessMap: m.roughnessMap, metalness: 0, roughness: 1,
@@ -153,8 +149,28 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
         const next = mats.map((x) => modernize(x as THREE.MeshStandardMaterial));
         m.material = Array.isArray(m.material) ? next : next[0];
       }
-      if (m.isSkinnedMesh) { skinned.push(m); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true; }
+      if (m.isSkinnedMesh) {
+        skinned.push(m); m.frustumCulled = false; m.castShadow = true; m.receiveShadow = true;
+        // Hair cards are flat squares: as shadow casters they would darken the scalp under them. Cast the shadow
+        // from a copy of the mesh without the hair instead (invisible in the picture, present in the shadow map).
+        const mats = Array.isArray(m.material) ? m.material : [m.material];
+        const hair = mats.findIndex((x) => /opacity/i.test(x.name));
+        if (hair >= 0 && Array.isArray(m.material)) {
+          const g2 = m.geometry.clone();
+          g2.groups = g2.groups.filter((gr) => gr.materialIndex !== hair);
+          const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+          const proxy = new THREE.SkinnedMesh(g2, mats.map(() => hidden));
+          proxy.frustumCulled = false; proxy.castShadow = true; proxy.receiveShadow = false;
+          proxy.userData.noAO = true;
+          m.userData.shadowProxy = proxy;
+          m.castShadow = false;
+        }
+      }
     });
+    for (const m of skinned) { // the shadow copies share the skeleton
+      const proxy = m.userData.shadowProxy as THREE.SkinnedMesh | undefined;
+      if (proxy) { m.parent!.add(proxy); proxy.bind(m.skeleton, m.bindMatrix); }
+    }
     scene.updateMatrixWorld(true);
     const skeleton = skinned[0].skeleton;
     const rest = new Map(skeleton.bones.map((b) => [b.name, { bone: b, local: b.quaternion.clone(), localPos: b.position.clone(), world: b.getWorldQuaternion(new THREE.Quaternion()), at: b.getWorldPosition(new THREE.Vector3()), matrix: b.matrixWorld.clone() }]));
@@ -201,8 +217,8 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
     setWorld(name(s, "Foot"), rest.get(name(s, "Foot"))!.world.clone()); // feet stay flat
   }
   const headDir = v3(sk.head).sub(v3(sk.neck)).normalize();
-  const restHeadUp = rest.get(name("", "Head"))!.at.clone().sub(rest.get(name("", "Neck"))!.at).normalize();
-  const hq = new THREE.Quaternion().setFromAxisAngle(headDir, headYaw).multiply(new THREE.Quaternion().setFromUnitVectors(restHeadUp, headDir));
+  // turn from "straight up" to the wanted direction, on top of the head's own rest pose (it tilts a little forward)
+  const hq = new THREE.Quaternion().setFromAxisAngle(headDir, headYaw).multiply(new THREE.Quaternion().setFromUnitVectors(Y, headDir));
   setWorld(name("", "Head"), hq.multiply(rest.get(name("", "Head"))!.world));
   scene.updateMatrixWorld(true);
 

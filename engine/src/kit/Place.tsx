@@ -1,3 +1,4 @@
+import { useThree } from "@react-three/fiber";
 import { LivingRoom } from "./places/LivingRoom";
 import { Street } from "./places/Street";
 import { Lab } from "./places/Lab";
@@ -38,5 +39,6 @@ export type PlaceName = keyof typeof PLACES;
 
 export const Place: React.FC<{ name: PlaceName }> = ({ name }) => {
   const Set = PLACES[name];
+  useThree().scene.userData.place = name; // read by <Rich/>, which renders after it
   return <Set />;
 };

@@ -14,6 +14,8 @@ import { FarmPropsTest } from "./FarmPropsTest";
 import { MarketPropsTest } from "./MarketPropsTest";
 import { TestScene } from "./TestScene";
 import { CastTest } from "./CastTest";
+import { PreviewSheet, sheetSize, type SheetProps } from "./PreviewSheet";
+import { ActTest } from "./ActTest";
 import { PropTest } from "./PropTest";
 import { FaceTest } from "./FaceTest";
 import { MotionTest } from "./MotionTest";
@@ -28,7 +30,9 @@ export const Root: React.FC = () => (
   <>
     <Composition id="AngleTest" component={AngleTest} durationInFrames={ANGLE_TEST_END} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="TestScene" component={TestScene} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="PreviewSheet" component={PreviewSheet} defaultProps={{ files: [], labels: [], cols: 4, w: 360, h: 640 } as SheetProps} calculateMetadata={({ props }) => ({ ...sheetSize(props as SheetProps) })} durationInFrames={1} fps={FPS} width={400} height={400} />
     <Composition id="CastTest" component={CastTest} defaultProps={{ set: "indonesia", rich: false, place: "museum" }} durationInFrames={30} fps={FPS} width={1600} height={800} />
+    <Composition id="ActTest" component={ActTest} defaultProps={{ close: false }} durationInFrames={90} fps={FPS} width={1600} height={800} />
     <Composition id="PropTest" component={PropTest} defaultProps={{ rich: true }} durationInFrames={30} fps={FPS} width={1400} height={800} />
     <Composition id="FaceTest" component={FaceTest} defaultProps={{ faces: "smile", who: "adult", rich: false }} durationInFrames={30} fps={FPS} width={1800} height={700} />
     <Composition id="MotionTest" component={MotionTest} durationInFrames={90} fps={FPS} width={1600} height={800} />

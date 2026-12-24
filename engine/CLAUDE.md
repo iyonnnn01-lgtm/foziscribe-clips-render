@@ -178,6 +178,8 @@ props and camera with global frame numbers. Do not wrap shots in `<Sequence>`.
   shrug bow` keep moving; `talk={[[from, to]]}` while speaking; `energy` 0.6 to 1.4; `facing` is a real turn.
 - **Props:** `<Prop src="props/x.glb" height={m} />` for models from Google Poly, SimReady, 0 A.D. and the
   Retro3D collection: `scripts/find-asset.mjs`, `scripts/fetch-prop.mjs`, `scripts/credits.mjs`.
+- **Canvas:** `<Stage>` (kit/Stage.tsx) instead of a bare ThreeCanvas: it adds `<Rich/>` and finds the place by itself.
+  Speaker: `speech={speechOf(WORDS, a, b)}`; look at someone: `gaze={[x, 0, z]}`.
 - **Light:** put `<Rich place="..."/>` last in the canvas: sky light, soft shadows, rim, ambient occlusion, bloom.
   `look="real"` for the sharpest, most realistic people (film tone mapping, firmer contrast, skin glow).
 - **Two-shots:** heads read ~1.4 m wide on screen. Stand two characters ≥1.6 m apart, turned ±0.55

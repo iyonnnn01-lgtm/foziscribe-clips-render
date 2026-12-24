@@ -35,3 +35,25 @@ export const mixWeights = (a: W, b: W, t: number): W => {
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) out[k] = (a[k] ?? 0) * (1 - t) + (b[k] ?? 0) * t;
   return out;
 };
+
+/** The mouth shapes of one spoken word, from its letters. Vowels open the mouth, p b m close it. */
+export const visemesOf = (text: string): { shape: string; weight: number }[] => {
+  const t = text.toLowerCase().replace(/[^a-z]/g, "");
+  const out: { shape: string; weight: number }[] = [];
+  const push = (shape: string, weight: number) => { if (out[out.length - 1]?.shape !== shape) out.push({ shape, weight }); };
+  for (let i = 0; i < t.length; i++) {
+    const c = t[i], two = t.slice(i, i + 2);
+    if (two === "th") { push("TH", 0.5); i++; }
+    else if (two === "sh" || two === "ch") { push("CH", 0.6); i++; }
+    else if (two === "ph") { push("FF", 0.7); i++; }
+    else if ("aeiouy".includes(c)) push({ a: "aa", e: "E", i: "I", o: "O", u: "U", y: "I" }[c]!, c === "a" ? 1 : 0.85);
+    else if ("pbm".includes(c)) push("PP", 0.8);
+    else if ("fv".includes(c)) push("FF", 0.7);
+    else if ("szc".includes(c)) push("SS", 0.4);
+    else if ("tdln".includes(c)) push("DD", 0.35);
+    else if ("kgqx".includes(c)) push("KK", 0.4);
+    else if (c === "r") push("RR", 0.5);
+    else if (c === "w") push("U", 0.7);
+  }
+  return out.length ? out : [{ shape: "aa", weight: 0.6 }];
+};
