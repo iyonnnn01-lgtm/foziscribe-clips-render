@@ -1,0 +1,44 @@
+# Checks the asset library scripts against the real Hugging Face datasets, and can grab frames of a render.
+name: Asset test
+on:
+  push:
+    branches: ["test/assets"]
+permissions:
+  contents: write
+  actions: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup-engine
+        with:
+          browser: "true"
+      - name: Try the asset scripts
+        run: bash tools/asset-test.sh
+      - name: Grab frames of the last render
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -f tools/frames-run.txt ]; then
+            run=$(cat tools/frames-run.txt)
+            gh run download "$run" --name shade-balls.mp4 --dir /tmp/video || { echo "no video" >> results/assets.txt; exit 0; }
+            f=$(find /tmp/video -name '*.mp4' | head -1)
+            i=0
+            for t in 1 5 9 13 18 23 27 31; do
+              i=$((i+1))
+              (cd engine && npx remotion ffmpeg -hide_banner -loglevel error -y -ss $t -i "$f" -frames:v 1 -vf scale=360:-1 ../results/frame$i.png)
+            done
+            (cd engine && npx remotion ffprobe -hide_banner "$f" 2>&1) >> results/assets.txt || true
+          fi
+      - name: Save the results on a branch
+        if: always()
+        run: |
+          git config user.name "asset-test"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan test/results
+          git rm -rq --cached . >/dev/null
+          git add -f results
+          git commit -qm "asset test results"
+          git push -qf origin test/results
