@@ -29,8 +29,8 @@ if (!direct) {
   let rec;
   if (existsSync(cache)) rec = readFileSync(cache, "utf8").split("\n").filter(Boolean).map((l) => JSON.parse(l)).find((r) => String(field.id(r)) === id);
   if (!rec && !flag("path")) { console.error(`"${id}" is not in the list. Run: node scripts/find-asset.mjs <words> --set ${key}`); process.exit(1); }
-  // SimReady's web files can have a million triangles: start with its light version.
-  const path = flag("path") ?? field.path(rec ?? {}, flag("tier") ?? (key === "simready" ? "mobile" : "web"));
+  // The web tier loads everywhere; very heavy models are simplified after the download.
+  const path = flag("path") ?? field.path(rec ?? {}, flag("tier") ?? "web");
   heavy = (field.tris(rec ?? {}) ?? 0) > 60000;
   if (!path) { console.error(`No file path in the record. Fields: ${Object.keys(rec).join(", ")}. Pass --path <path>.`); process.exit(1); }
   url = hf(ds.repo, path);

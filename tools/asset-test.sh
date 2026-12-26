@@ -22,6 +22,10 @@ for pair in "poly:barrel" "simready:chair" "0ad:house"; do
     ls -l "public/props/test_$set_name.glb" | awk '{print "bytes", $5}' >> "$log"
   fi
 done
+# what the light (mobile) tier of SimReady is made of, and what each saved file uses
+id=$(node scripts/find-asset.mjs chair --set simready --max 1 | grep -m1 "^simready:" | cut -f1)
+node scripts/fetch-prop.mjs "$id" test_mobile --tier mobile >> "$log" 2>&1
+for f in public/props/test_*.glb; do node -e 'const d=require("fs").readFileSync(process.argv[1]);const g=JSON.parse(d.slice(20,20+d.readUInt32LE(12)));console.log("extensions",process.argv[1],JSON.stringify(g.extensionsUsed||[]),"bytes",d.length)' "$f" >> "$log" 2>&1; done
 node scripts/credits.mjs >> "$log" 2>&1
 if [ ${#got[@]} -gt 0 ]; then
   joined=$(IFS=,; echo "${got[*]}")

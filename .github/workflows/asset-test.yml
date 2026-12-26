@@ -23,7 +23,10 @@ jobs:
         run: |
           if [ -f tools/frames-run.txt ]; then
             run=$(cat tools/frames-run.txt)
-            gh run download "$run" -R "$GITHUB_REPOSITORY" -n shade-balls.mp4 -D /tmp/video >> results/assets.txt 2>&1 || { echo "no video" >> results/assets.txt; exit 0; }
+            # the video is uploaded as a plain file (not zipped), so fetch it through the API
+            mkdir -p /tmp/video
+            aid=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run/artifacts?per_page=50" --jq '.artifacts[] | select(.name=="shade-balls.mp4") | .id')
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$aid/zip" > /tmp/video/shade-balls.mp4 2>> results/assets.txt || { echo "no video" >> results/assets.txt; exit 0; }
             f=$(find /tmp/video -name '*.mp4' | head -1)
             i=0
             for t in $(cat tools/frames-times.txt); do

@@ -30,8 +30,8 @@ export const useGLB = (path: string): GLTF | null => {
   const advance = useThree((s) => s.advance);
   useEffect(() => {
     if (gltf) return;
-    loader.load(staticFile(path), (g) => { cache.set(path, g); setGltf(g); }, undefined, () =>
-      cancelRender(new Error(`Missing public/${path}. Avatars: node scripts/fetch-avatar.mjs <id>. Props: node scripts/fetch-prop.mjs <dataset>:<id>`)));
+    loader.load(staticFile(path), (g) => { cache.set(path, g); setGltf(g); }, undefined, (e) =>
+      cancelRender(new Error(`Cannot load public/${path}: ${(e as Error)?.message ?? e}. If the file is missing: node scripts/fetch-avatar.mjs <id> (avatars) or node scripts/fetch-prop.mjs <dataset>:<id> <name> (props).`)));
   }, [gltf, path]);
   useLayoutEffect(() => {
     if (!gltf || handle === null) return;
