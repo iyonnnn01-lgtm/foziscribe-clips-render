@@ -32,10 +32,10 @@ for (const key of Object.keys(DATASETS)) {
       if (!words.every((w) => hay.includes(w))) continue;
       const tris = field.tris(r);
       if (tris && tris > maxTris) continue;
-      rows.push({ key, id: field.id(r), title: field.title(r), cat: field.category(r), tris, score: (title.includes(words[0]) ? 10 : 0) + (field.quality(r) ?? 0) });
+      rows.push({ key, id: field.id(r), title: field.title(r), cat: field.category(r), tris, score: (title.includes(words[0]) ? 10 : 0) + (new RegExp(`(^|[^a-z])${words[0]}([^a-z]|$)`).test(title) ? 20 : 0) - title.length * 0.1 + (field.quality(r) ?? 0) });
     }
   } catch (e) { console.error(`skip ${key}: ${e.message}`); }
 }
 rows.sort((a, b) => b.score - a.score);
-for (const r of rows.slice(0, max)) console.log(`${r.key}:${r.id}\t${r.title}\t[${r.cat}]\t${r.tris ? r.tris + " tris" : ""}\t${DATASETS[r.key].license}`);
+for (const r of rows.slice(0, max)) console.log(`${r.key}:${r.id}\t${r.title}\t[${r.cat}]\t${r.tris ? r.tris + " tris" + (r.tris > 60000 ? " (heavy, will be simplified)" : "") : ""}\t${DATASETS[r.key].license}`);
 console.log(`${rows.length} found${rows.length > max ? `, showing ${max}` : ""}.`);

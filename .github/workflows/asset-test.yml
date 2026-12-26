@@ -23,10 +23,10 @@ jobs:
         run: |
           if [ -f tools/frames-run.txt ]; then
             run=$(cat tools/frames-run.txt)
-            gh run download "$run" --name shade-balls.mp4 --dir /tmp/video || { echo "no video" >> results/assets.txt; exit 0; }
+            gh run download "$run" -R "$GITHUB_REPOSITORY" -n shade-balls.mp4 -D /tmp/video >> results/assets.txt 2>&1 || { echo "no video" >> results/assets.txt; exit 0; }
             f=$(find /tmp/video -name '*.mp4' | head -1)
             i=0
-            for t in 1 5 9 13 18 23 27 31; do
+            for t in $(cat tools/frames-times.txt); do
               i=$((i+1))
               (cd engine && npx remotion ffmpeg -hide_banner -loglevel error -y -ss $t -i "$f" -frames:v 1 -vf scale=360:-1 ../results/frame$i.png)
             done

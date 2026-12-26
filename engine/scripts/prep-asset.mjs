@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { dedup, flatten, getBounds, prune, simplify, weld } from "@gltf-transform/functions";
-import { MeshoptSimplifier } from "meshoptimizer";
+import { MeshoptDecoder, MeshoptEncoder, MeshoptSimplifier } from "meshoptimizer";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const [input, name, ...rest] = process.argv.slice(2);
@@ -24,7 +24,10 @@ if (!input || !name) {
 }
 const wantTris = opt("tris", 4000), height = opt("height", 0), flat = rest.includes("--flat");
 
-const io = new NodeIO().registerExtensions(ALL_EXTENSIONS);
+// the libraries' files are meshopt-compressed: the reader needs the decoder, the writer the encoder
+await MeshoptDecoder.ready;
+await MeshoptEncoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ "meshopt.decoder": MeshoptDecoder, "meshopt.encoder": MeshoptEncoder });
 const doc = await io.read(resolve(input));
 const triCount = () => doc.getRoot().listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices()?.getCount() ?? p.getAttribute("POSITION").getCount()) / 3, 0), 0);
 const before = triCount();
@@ -33,12 +36,13 @@ await MeshoptSimplifier.ready;
 await doc.transform(
   flatten(),
   weld(),
-  simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, wantTris / Math.max(before, 1)), error: 0.02, lockBorder: false }),
+  simplify({ simplifier: MeshoptSimplifier, ratio: Math.min(1, wantTris / Math.max(before, 1)), error: before > 100000 ? 0.08 : 0.02, lockBorder: false }),
   dedup(),
 );
 
 // Only the colour texture is useful for a cartoon look: lighting comes from the scene.
 for (const m of doc.getRoot().listMaterials()) {
+  if (rest.includes("--keep-textures")) continue;
   m.setNormalTexture(null).setOcclusionTexture(null).setMetallicRoughnessTexture(null).setEmissiveTexture(null);
   m.setMetallicFactor(0).setRoughnessFactor(0.6);
   if (flat) m.setBaseColorTexture(null);
@@ -54,9 +58,9 @@ for (const c of scene.listChildren()) { scene.removeChild(c); wrap.addChild(c); 
 scene.addChild(wrap);
 await doc.transform(prune());
 
-const out = join(ROOT, "public", "assets", `${name}.glb`);
+const out = join(ROOT, "public", rest.includes("--props") ? "props" : "assets", `${name}.glb`);
 mkdirSync(dirname(out), { recursive: true });
 await io.write(out, doc);
 const size = (f) => `${(statSync(f).size / 1048576).toFixed(2)} MB`;
 console.log(`${name}: ${Math.round(before)} -> ${Math.round(triCount())} triangles, ${size(resolve(input))} -> ${size(out)}, ${(h * s).toFixed(2)} m tall`);
-console.log(`use: <Asset src="assets/${name}.glb"${height ? ` height={${height}}` : ""} position={[0, 0, 0]} />`);
+console.log(`use: <Prop src="${rest.includes("--props") ? "props" : "assets"}/${name}.glb"${height ? ` height={${height}}` : ""} position={[0, 0, 0]} />`);

@@ -24,6 +24,9 @@ export const field = {
     const f = r.files ?? {};
     if (tier === "mobile" && f.mobile) return f.mobile;
     if (tier === "lod2" && f.lod2) return f.lod2;
+    // SimReady has no file list in its records: the light version sits in mobile/<asset>/<asset>.glb
+    const simready = typeof r.glb === "string" && r.glb.startsWith("glb/") ? r.glb.slice(4, -4) : undefined;
+    if (tier === "mobile" && simready) return `mobile/${simready}/${simready}.glb`;
     return f.web ?? r.glb ?? r.web ?? r.file ?? (r.file_name && String(r.file_name).endsWith(".glb") && !String(r.file_name).startsWith("engine/") ? r.file_name : undefined);
   },
 };

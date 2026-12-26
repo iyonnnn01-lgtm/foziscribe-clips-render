@@ -14,6 +14,7 @@ import { FarmPropsTest } from "./FarmPropsTest";
 import { MarketPropsTest } from "./MarketPropsTest";
 import { TestScene } from "./TestScene";
 import { CastTest } from "./CastTest";
+import { END as END_sb, Short as Short_sb } from "./shorts/shade-balls/Short";
 import { PreviewSheet, sheetSize, type SheetProps } from "./PreviewSheet";
 import { ActTest } from "./ActTest";
 import { PropTest } from "./PropTest";
@@ -49,6 +50,7 @@ export const Root: React.FC = () => (
     <Composition id="StyleTest-boiler" component={BoilerTest} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="RealTest-arch" component={ArchBridge} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="CaptionTest" component={CaptionTest} durationInFrames={150} fps={FPS} width={WIDTH} height={HEIGHT} />
+    <Composition id="Short-shade-balls" component={Short_sb} durationInFrames={END_sb} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Short-arch-bridge" component={Short_arch} durationInFrames={END_arch} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Short-water-tower" component={Short_wt} durationInFrames={END_wt} fps={FPS} width={WIDTH} height={HEIGHT} />
     <Composition id="Short-canal-lock" component={Short_cl} durationInFrames={END_cl} fps={FPS} width={WIDTH} height={HEIGHT} />

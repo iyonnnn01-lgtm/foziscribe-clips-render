@@ -8,7 +8,7 @@ import { Stamp, Tag } from "../../kit/Overlays";
 import { Place } from "../../kit/Place";
 import { Shots } from "../../kit/Shots";
 import { MusicBed, SfxTrack, type Cue } from "../../kit/Sound";
-import { beat, msToFrame } from "../../kit/timeline";
+import { beat, msToFrame, speechOf } from "../../kit/timeline";
 import { WATER_Y } from "../../kit/places/Reservoir";
 import { LedCounter } from "../../kit/props/NumberObjects";
 import { CoinStack, QuestionSign } from "../../kit/props/Everyday";
@@ -21,6 +21,8 @@ const w = (n: number) => msToFrame(WORDS[n].startMs);
 export const END = msToFrame(WORDS[WORDS.length - 1].endMs + 500);
 
 const Canvas = Stage;
+// The scientist presents the story: when on screen, the mouth follows the narration.
+const NARRATION = speechOf(WORDS, 0, WORDS.length - 1);
 
 type V3 = [number, number, number];
 const chest = (x: number, z = 0): V3 => [x, 1.2, z];
@@ -158,7 +160,7 @@ export const Short: React.FC = () => (
             <Canvas>
               <CameraRig {...angle("low", chest(0))} start={w(23) - 6} end={w(25)} />
               <Place name="beach" />
-              <Character who="scientist" position={[0, 0, 0]} poses={[{ at: beat(w(24)), value: "lookUp" }]} startFace="neutral" faces={[{ word: w(24), face: "annoyed" }]} />
+              <Character speech={NARRATION} who="scientist" position={[0, 0, 0]} poses={[{ at: beat(w(24)), value: "lookUp" }]} startFace="neutral" faces={[{ word: w(24), face: "annoyed" }]} />
             </Canvas>
           ),
         },
@@ -169,7 +171,7 @@ export const Short: React.FC = () => (
             <Canvas>
               <CameraRig {...angle("wide", chest(0.4))} start={w(25) - 6} end={w(31)} />
               <Place name="beach" />
-              <Character who="scientist" position={[0.7, 0, 0.3]} facing={-0.5} poses={[{ at: beat(w(26)), value: "point" }]} startFace="thinking" faces={[{ word: w(30), face: "scared" }]} />
+              <Character speech={NARRATION} who="scientist" position={[0.7, 0, 0.3]} facing={-0.5} poses={[{ at: beat(w(26)), value: "point" }]} startFace="thinking" faces={[{ word: w(30), face: "scared" }]} />
               <WarningSign at={w(30)} position={[-0.7, 1.6, -1.2]} scale={0.7} />
             </Canvas>
           ),
@@ -273,7 +275,7 @@ export const Short: React.FC = () => (
                 <CameraRig {...angle("wide", chest(0))} start={w(57) - 6} end={w(61)} />
                 <Place name="beach" />
                 <Whiteboard title="SHADE BALLS" lines={["water SAVED", "water USED"]} position={[-0.5, 0, -0.4]} scale={0.8} />
-                <Character who="scientist" position={[0.8, 0, 0.4]} facing={-0.4} poses={[{ at: beat(w(58)), value: "handsOnHips" }]} startFace="smug" faces={[{ word: w(59), face: "confused" }]} />
+                <Character speech={NARRATION} who="scientist" position={[0.8, 0, 0.4]} facing={-0.4} poses={[{ at: beat(w(58)), value: "handsOnHips" }]} startFace="smug" faces={[{ word: w(59), face: "confused" }]} />
               </Canvas>
               <Stamp text="WEIRD" at={w(59)} x={50} y={22} color="#7a4dd8" />
             </>
@@ -286,7 +288,7 @@ export const Short: React.FC = () => (
             <Canvas>
               <CameraRig {...angle("high", chest(0.3))} start={w(61) - 6} end={w(67)} />
               <Place name="lab" />
-              <Character who="scientist" position={[0.6, 0, 0.2]} facing={-0.4} poses={[{ at: beat(w(63)), value: "present" }]} startFace="thinking" faces={[{ word: w(65), face: "shocked" }]} />
+              <Character speech={NARRATION} who="scientist" position={[0.6, 0, 0.2]} facing={-0.4} poses={[{ at: beat(w(63)), value: "present" }]} startFace="thinking" faces={[{ word: w(65), face: "shocked" }]} />
               <BalanceScale heavy="right" at={w(65)} position={[-0.6, 0.9, 0.3]} scale={0.9} />
             </Canvas>
           ),
@@ -299,7 +301,7 @@ export const Short: React.FC = () => (
               <CameraRig {...angle("close", chest(0.2))} start={w(67) - 6} end={w(70)} />
               <Place name="beach" />
               <Whiteboard title="SHADE BALLS" lines={["water SAVED", "water USED"]} strike={0} strikeAt={w(69)} position={[-0.6, 0, -0.6]} scale={0.8} />
-              <Character who="scientist" position={[0.45, 0, 0.2]} facing={-0.3} poses={[{ at: beat(w(69)), value: "facepalm" }]} startFace="confused" faces={[{ word: w(69), face: "embarrassed" }]} />
+              <Character speech={NARRATION} who="scientist" position={[0.45, 0, 0.2]} facing={-0.3} poses={[{ at: beat(w(69)), value: "facepalm" }]} startFace="confused" faces={[{ word: w(69), face: "embarrassed" }]} />
             </Canvas>
           ),
         },

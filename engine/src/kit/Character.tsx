@@ -225,6 +225,16 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   const closed = blink > 0.5 ? 1 : 0;
   weights.EyeBlinkLeft = Math.max(weights.EyeBlinkLeft ?? 0, closed);
   weights.EyeBlinkRight = Math.max(weights.EyeBlinkRight ?? 0, closed);
+  // eyes are never quite still: a small glance every second or so, blended in over 3 frames
+  if (alive && !closed) {
+    const slot = Math.floor(offset / 34), rnd = (n: number) => { const x = Math.sin(n * 91.7 + seed * 13.3) * 43758.5; return x - Math.floor(x); };
+    const k = Math.min(1, (offset % 34) / 3), at = (n: number) => [(rnd(n) - 0.5) * 0.7, (rnd(n + 7) - 0.5) * 0.3];
+    const [ax, ay] = at(slot - 1), [bx, by] = at(slot);
+    const x = ax + (bx - ax) * k, y = ay + (by - ay) * k; // x > 0: toward the character's left
+    const add = (name: string, v: number) => { weights[name] = Math.max(weights[name] ?? 0, v); };
+    add("EyeLookOutLeft", x); add("EyeLookInRight", x); add("EyeLookInLeft", -x); add("EyeLookOutRight", -x);
+    add("EyeLookUpLeft", y); add("EyeLookUpRight", y); add("EyeLookDownLeft", -y); add("EyeLookDownRight", -y);
+  }
   let speech: { shape: string; amount: number } | null = null;
   if (word) {
     // each letter group gets an equal slice of the word; the mouth opens and closes inside its slice
