@@ -1,0 +1,86 @@
+=== poly: find 'barrel'
+poly:barrel-22qmtji62zq	Barrel	[objects]	700 tris	CC-BY-3.0 (credit the author)
+poly:barrel-cactus-5-hrumgdq1k	Barrel cactus	[nature]	1400 tris	CC-BY-3.0 (credit the author)
+poly:barrel-game-asset-cu9gj0j13fj	Barrel - Game Asset	[objects]	282 tris	CC-BY-3.0 (credit the author)
+18 found, showing 3.
+--- first record of the list
+{"file_name": "engine/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw.glb", "thumbnail": "thumbs/pond-5rf3yuzfjaw.webp", "id": "pond-5rf3yuzfjaw", "title": "Pond", "kind": "nature", "license": "CC-BY-3.0", "authors": "Poly by Google", "triangles": 731, "guid": "5rf3YuZfJAW", "source_url": "https://polygone.art/#page=model&guid=5rf3YuZfJAW", "poly_url": "https://poly.google.com/view/5rf3YuZfJAW", "license_url": "https://creativecommons.org/licenses/by/3.0/", "category": "nature", "curated": true, "likes": 651, "quality_score": 16.96, "original_extents": [2.1919, 0.92902, 1.7486], "scale": 0.456215, "files": {"web": "objects/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw.glb", "ktx2": "objects_ktx2/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw.glb", "lod1": "lods/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw_lod1.glb", "lod2": "lods/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw_lod2.glb", "lod3": "lods/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw_lod3.glb", "mobile": "mobile/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw.glb", "engine": "engine/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw.glb", "collision": "collision/pond-5rf3yuzfjaw/pond-5rf3yuzfjaw_collision.glb"}, "web_bytes": 69864, "ktx2_bytes": 88604, "lod1_bytes": 68780, "lod2_bytes": 61208, "lod3_bytes": 49296, "mobile_bytes": 83672, "engine_bytes": 332040, "collision_bytes": 2204}
+--- fetch poly:barrel-22qmtji62zq
+public/props/test_poly.glb saved. Author: Poly by Google. Licence: CC-BY-3.0.
+use: <Prop src="props/test_poly.glb" height={1} position={[0, 0, 0]} />
+bytes 13444
+=== simready: find 'chair'
+simready:chair_hospital_a01	chair_hospital_a01	[chair]	1107748 tris (heavy, will be simplified)	CC-BY-4.0 (credit NVIDIA)
+simready:chair_hospital_b01	chair_hospital_b01	[chair]	1177191 tris (heavy, will be simplified)	CC-BY-4.0 (credit NVIDIA)
+simready:chair_hospital_b02	chair_hospital_b02	[chair]	1205297 tris (heavy, will be simplified)	CC-BY-4.0 (credit NVIDIA)
+11 found, showing 3.
+--- first record of the list
+{"file_name": "engine/accessory_eyeglasses_a01/accessory_eyeglasses_a01.glb", "thumbnail": "thumbs/accessory_eyeglasses_a01.webp", "asset": "accessory_eyeglasses_a01", "category": "accessory", "glb": "glb/accessory_eyeglasses_a01.glb", "size_mb": 0.42, "blender_size_mb": 77.88, "times_smaller": 185.7, "triangles": 42168, "draw_calls": 7, "textures": 6, "rigid_bodies": 4, "joints": 3, "license": "CC-BY-4.0"}
+--- fetch simready:chair_hospital_a01
+prune: Removed types... Node (35)
+public/props/test_simready.glb saved. Author: NVIDIA. Licence: CC-BY-4.0.
+use: <Prop src="props/test_simready.glb" height={1} position={[0, 0, 0]} />
+bytes 1175536
+=== 0ad: find 'house'
+0ad:structures-han-house	Han house	[structures]	1000 tris	CC-BY-SA-3.0 (credit, and share-alike: read the licence before publishing)
+0ad:structures-celts-house	Celts house	[structures]	424 tris	CC-BY-SA-3.0 (credit, and share-alike: read the licence before publishing)
+0ad:structures-gauls-house	Gauls house	[structures]	1872 tris	CC-BY-SA-3.0 (credit, and share-alike: read the licence before publishing)
+32 found, showing 3.
+--- first record of the list
+{"file_name": "engine/fauna-arctic-wolf/fauna-arctic-wolf.glb", "thumbnail": "thumbs/fauna-arctic-wolf.webp", "id": "fauna-arctic-wolf", "title": "Arctic wolf", "kind": "fauna", "license": "CC BY-SA 3.0", "authors": "Wildfire Games (https://www.wildfiregames.com/)", "triangles": 696, "seconds": 1, "civ": null, "actor": "fauna/arctic_wolf.xml", "clips": ["attack_melee", "death", "idle", "run", "walk"], "source_url": "https://gitea.wildfiregames.com/0ad/0ad/src/commit/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/actors/fauna/arctic_wolf.xml", "files": {"web": "objects/fauna-arctic-wolf/fauna-arctic-wolf.glb", "ktx2": "objects_ktx2/fauna-arctic-wolf/fauna-arctic-wolf.glb", "lod1": "lods/fauna-arctic-wolf/fauna-arctic-wolf_lod1.glb", "lod2": "lods/fauna-arctic-wolf/fauna-arctic-wolf_lod2.glb", "lod3": "lods/fauna-arctic-wolf/fauna-arctic-wolf_lod3.glb", "mobile": "mobile/fauna-arctic-wolf/fauna-arctic-wolf.glb", "engine": "engine/fauna-arctic-wolf/fauna-arctic-wolf.glb", "collision": "collision/fauna-arctic-wolf/fauna-arctic-wolf_collision.glb"}, "web_bytes": 231528, "ktx2_bytes": 201448, "lod1_bytes": 202240, "lod2_bytes": 201296, "lod3_bytes": 187532, "mobile_bytes": 190660, "engine_bytes": 632720, "collision_bytes": 3124}
+--- fetch 0ad:structures-han-house
+public/props/test_0ad.glb saved. Author: Wildfire Games (https://www.wildfiregames.com/). Licence: CC BY-SA 3.0.
+use: <Prop src="props/test_0ad.glb" height={1} position={[0, 0, 0]} />
+bytes 376732
+prune: Removed types... Node (35)
+public/props/test_mobile.glb saved. Author: NVIDIA. Licence: CC-BY-4.0.
+use: <Prop src="props/test_mobile.glb" height={1} position={[0, 0, 0]} />
+extensions public/props/test_0ad.glb ["EXT_meshopt_compression","EXT_texture_webp","KHR_mesh_quantization"] bytes 376732
+extensions public/props/test_mobile.glb ["EXT_meshopt_compression","KHR_mesh_quantization","KHR_texture_basisu","KHR_texture_transform"] bytes 714416
+extensions public/props/test_poly.glb ["EXT_meshopt_compression","KHR_mesh_quantization"] bytes 13444
+extensions public/props/test_simready.glb ["EXT_meshopt_compression","EXT_texture_webp","KHR_mesh_quantization","KHR_texture_transform"] bytes 1175536
+Barrel by Poly by Google, CC-BY-3.0, https://poly.google.com/view/22QmtJi62zQ
+chair_hospital_a01 by NVIDIA, CC-BY-4.0
+Han house by Wildfire Games (https://www.wildfiregames.com/), CC BY-SA 3.0, https://gitea.wildfiregames.com/0ad/0ad/src/commit/61a3b9507d974084e6badb88a0826bd89a6d5b8b/binaries/data/mods/public/art/actors/structures/han/house.xml
+chair_hospital_a01 by NVIDIA, CC-BY-4.0
+Avatars: Microsoft Rocketbox Avatar Library (MIT), converted by ch-bas/rocketbox-threejs.
+Bundling 6%
+Bundling 21%
+Bundling 32%
+Bundling 43%
+Bundling 54%
+Bundling 65%
+Bundling 71%
+Bundling 76%
+Bundling 81%
+Bundling 87%
+Bundling 92%
+Bundling 98%
+Bundling 100%
+Getting composition
+⚡️ Cached bundle. Subsequent renders will be faster.
+[90mComposition          PropTest[39m
+[90mFormat               png[39m
+[90mOutput               ../results/props.png[39m
+Rendered 0/1
+Rendered 0/1
+Rendered 0/1
+Rendered 0/1
+Rendered 0/1
+Rendered 1/1
+[34m+                    ../results/props.png[39m
+Input #0, mov,mp4,m4a,3gp,3g2,mj2, from '/tmp/video/shade-balls.mp4':
+  Metadata:
+    major_brand     : isom
+    minor_version   : 512
+    compatible_brands: isomiso2avc1mp41
+    encoder         : Lavf61.7.100
+  Duration: 00:00:32.53, start: 0.000000, bitrate: 5065 kb/s
+  Stream #0:0[0x1](und): Video: h264 (avc1 / 0x31637661), yuv420p(tv, unknown/bt709/iec61966-2-1, progressive), 1080x1920 [SAR 1:1 DAR 9:16], 4861 kb/s, 30 fps, 30 tbr, 16k tbn (default)
+      Metadata:
+        handler_name    : VideoHandler
+        vendor_id       : [0][0][0][0]
+  Stream #0:1[0x2](und): Audio: aac (mp4a / 0x6134706D), 48000 Hz, stereo, fltp, 193 kb/s (default)
+      Metadata:
+        handler_name    : SoundHandler
+        vendor_id       : [0][0][0][0]
