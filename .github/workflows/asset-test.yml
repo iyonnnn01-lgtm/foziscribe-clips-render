@@ -28,7 +28,7 @@ jobs:
             i=0
             for t in $(cat tools/frames-times.txt); do
               i=$((i+1))
-              (cd engine && npx remotion ffmpeg -hide_banner -loglevel error -y -ss $t -i "$f" -frames:v 1 -vf scale=360:-1 ../results/frame$i.png)
+              (cd engine && npx remotion ffmpeg -hide_banner -loglevel error -y -ss $t -i "$f" -frames:v 1 -vf scale=324:-1 ../results/frame$i.png)
             done
             (cd engine && npx remotion ffprobe -hide_banner "$f" 2>&1) >> results/assets.txt || true
           fi
