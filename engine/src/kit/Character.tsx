@@ -169,6 +169,8 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     for (const k of [...poses].sort((x, y) => x.at - y.at)) if (frame >= k.at - (k.dur ?? GESTURE_FRAMES)) last = k;
     if (last) gesture(motion, nameOf(last.value), Math.max(0, frame - last.at), offset, hands[1].t);
     if (speaking) talking(motion, offset);
+    // A hand that is at the face stays where the gesture puts it: the expression must not push it over the eyes.
+    if (last && ["think", "facepalm", "holdUp"].includes(nameOf(last.value))) motion.hands = still().hands;
     // energy scales how big the acting is
     motion.lift *= energy; motion.dx *= energy; motion.squash *= energy;
     for (const key of ["lean", "tilt", "crouch", "headX", "headY", "headZ"] as const) motion[key] *= energy;

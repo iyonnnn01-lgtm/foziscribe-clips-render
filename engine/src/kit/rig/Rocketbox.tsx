@@ -78,10 +78,10 @@ const Hat: React.FC<{ hat: NonNullable<Wear["hat"]>; color: string; trim: string
       </group>
     );
     case "straw": return (
-      <group position={at(top - r * 0.38)}>
-        <mesh castShadow><cylinderGeometry args={[r * 2.0, r * 2.0, 0.008, 40]} /><meshStandardMaterial color={color} roughness={0.9} /></mesh>
-        <mesh position={[0, r * 0.38, 0]} castShadow><cylinderGeometry args={[r * 0.82, r * 0.95, r * 0.8, 36]} /><meshStandardMaterial color={color} roughness={0.9} /></mesh>
-        <mesh position={[0, r * 0.12, 0]}><cylinderGeometry args={[r * 0.97, r * 0.97, r * 0.16, 36]} /><meshStandardMaterial color={trim} roughness={0.8} /></mesh>
+      <group position={at(top - r * 0.2)}>
+        <mesh castShadow><cylinderGeometry args={[r * 2.25, r * 2.25, 0.008, 40]} /><meshStandardMaterial color={color} roughness={0.9} /></mesh>
+        <mesh position={[0, r * 0.38, 0]} castShadow><cylinderGeometry args={[r * 1.05, r * 1.18, r * 0.9, 36]} /><meshStandardMaterial color={color} roughness={0.9} /></mesh>
+        <mesh position={[0, r * 0.12, 0]}><cylinderGeometry args={[r * 1.19, r * 1.19, r * 0.16, 36]} /><meshStandardMaterial color={trim} roughness={0.8} /></mesh>
       </group>
     );
     case "wizard": return (

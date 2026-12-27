@@ -301,7 +301,7 @@ export const Short: React.FC = () => (
               <CameraRig {...angle("close", chest(0.2))} start={w(67) - 6} end={w(70)} />
               <Place name="beach" />
               <Whiteboard title="SHADE BALLS" lines={["water SAVED", "water USED"]} strike={0} strikeAt={w(69)} position={[-0.6, 0, -0.6]} scale={0.8} />
-              <Character speech={NARRATION} who="scientist" position={[0.45, 0, 0.2]} facing={-0.3} poses={[{ at: beat(w(69)), value: "facepalm" }]} startFace="confused" faces={[{ word: w(69), face: "embarrassed" }]} />
+              <Character speech={NARRATION} who="scientist" position={[0.45, 0, 0.2]} facing={-0.3} poses={[{ at: beat(w(69)), value: "think" }]} startFace="confused" faces={[{ word: w(69), face: "embarrassed" }]} />
             </Canvas>
           ),
         },
