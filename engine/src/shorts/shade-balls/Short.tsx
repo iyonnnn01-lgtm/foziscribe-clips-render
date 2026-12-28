@@ -1,5 +1,5 @@
 import { Audio, staticFile, useVideoConfig } from "remotion";
-import { Stage } from "../../kit/Stage";
+import { ThreeCanvas } from "@remotion/three";
 import { CameraRig, angle } from "../../kit/Camera";
 import { Captions } from "../../kit/Captions";
 import { Character } from "../../kit/Character";
@@ -20,7 +20,10 @@ import WORDS from "./words.json";
 const w = (n: number) => msToFrame(WORDS[n].startMs);
 export const END = msToFrame(WORDS[WORDS.length - 1].endMs + 500);
 
-const Canvas = Stage;
+const Canvas: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { width, height } = useVideoConfig();
+  return <ThreeCanvas width={width} height={height}>{children}</ThreeCanvas>;
+};
 // The scientist presents the story: when on screen, the mouth follows the narration.
 const NARRATION = speechOf(WORDS, 0, WORDS.length - 1);
 

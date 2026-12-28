@@ -161,7 +161,6 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
           const hidden = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
           const proxy = new THREE.SkinnedMesh(g2, mats.map(() => hidden));
           proxy.frustumCulled = false; proxy.castShadow = true; proxy.receiveShadow = false;
-          proxy.userData.noAO = true;
           m.userData.shadowProxy = proxy;
           m.castShadow = false;
         }

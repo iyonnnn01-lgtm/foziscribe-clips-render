@@ -257,7 +257,7 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
   const rotY = (v: [number, number, number]): [number, number, number] => { const c = Math.cos(face), s = Math.sin(face); return [v[0] * c + v[2] * s, v[1], -v[0] * s + v[2] * c]; };
   return (
     <>
-      <ContactShadow r={child ? 0.3 : 0.4} opacity={0.12} position={[pos[0], position[1], pos[2]]} />
+      <ContactShadow r={child ? 0.4 : 0.55} position={[pos[0], position[1], pos[2]]} />
       <group position={[pos[0] + motion.dx, position[1] + Math.max(0, lift), pos[2]]} rotation={[0, face, 0]} scale={[sc * (1 + squash * 0.5), sc * (1 - squash), sc * (1 + squash * 0.5)]}>
         <Rocketbox id={o.avatar} wear={o} sk={sk} headYaw={headPose.headY} weights={weights} speech={speech} bones={bones} />
       </group>
