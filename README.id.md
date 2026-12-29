@@ -46,3 +46,7 @@ Anda sendiri. Repo ini tidak membaca atau menyimpan token apa pun.
 * **Repo publik = berkas publik.** Semua yang Anda push, termasuk file suara, bisa dibaca siapa saja. Untuk yang
   tidak ingin dibagikan, pakai repo privat (kuota menit gratis paket Anda berlaku, bukan tak terbatas).
 * Remotion punya ketentuan lisensi sendiri untuk perusahaan: <https://www.remotion.dev/license>.
+
+## Skill / plugin
+
+Repo ini juga berisi plugin **foziscribe-Clips** (`.claude-plugin/`, `skills/`, `scripts/`, `data/`, `engine/`). Versi: lihat `.claude-plugin/plugin.json`.
