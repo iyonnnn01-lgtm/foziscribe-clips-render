@@ -17,6 +17,7 @@ export type RigProps = {
   wear: Wear;
   sk: Skeleton;
   headYaw: number;
+  fingers?: [string, string]; // hand shapes [screen left, screen right]: relaxed, open, fist, point
   weights: Record<string, number>; // face shapes by short name, e.g. JawOpen
   speech?: { shape: string; amount: number } | null;
   bones?: boolean;
@@ -134,7 +135,7 @@ const Hat: React.FC<{ hat: NonNullable<Wear["hat"]>; color: string; trim: string
 const Attach: React.FC<{ bone: THREE.Bone; inverse: THREE.Matrix4; children: React.ReactNode }> = ({ bone, inverse, children }) =>
   createPortal(<group matrixAutoUpdate={false} matrix={inverse}>{children}</group>, bone) as unknown as React.ReactElement;
 
-export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, speech, bones }) => {
+export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, fingers = ["relaxed", "relaxed"], weights, speech, bones }) => {
   const gltf = useGLB(`avatars/${id}.glb`);
 
   const rig = useMemo(() => {
@@ -196,6 +197,7 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
   for (const r of rest.values()) { r.bone.quaternion.copy(r.local); r.bone.position.copy(r.localPos); }
   const pelvis = rest.get(name("", "Pelvis"))!;
   pelvis.bone.position.y += sk.pelvis[1] - pelvis.at.y;
+  pelvis.bone.position.x += sk.pelvis[0];
   scene.updateMatrixWorld(true);
   const worldOf = (o: THREE.Object3D): THREE.Quaternion => (o === scene || !o.parent ? new THREE.Quaternion() : worldOf(o.parent).multiply(o.quaternion));
   const setWorld = (n: string, q: THREE.Quaternion) => { const b = rest.get(n)!.bone; b.quaternion.copy(worldOf(b.parent!).invert().multiply(q)); };
@@ -206,7 +208,7 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
   };
 
   const spineUp = v3(sk.neck).sub(v3(sk.pelvis)).normalize();
-  setWorld(name("", "Spine"), new THREE.Quaternion().setFromUnitVectors(Y, spineUp).multiply(rest.get(name("", "Spine"))!.world));
+  setWorld(name("", "Spine"), new THREE.Quaternion().setFromAxisAngle(spineUp, sk.twist).multiply(new THREE.Quaternion().setFromUnitVectors(Y, spineUp)).multiply(rest.get(name("", "Spine"))!.world));
   scene.updateMatrixWorld(true);
   for (const [i, s] of [[0, "R"], [1, "L"]] as const) {
     aim(name(s, "UpperArm"), name(s, "Forearm"), sk.shoulders[i], sk.elbows[i]);
@@ -219,6 +221,27 @@ export const Rocketbox: React.FC<RigProps> = ({ id, wear, sk, headYaw, weights, 
   // turn from "straight up" to the wanted direction, on top of the head's own rest pose (it tilts a little forward)
   const hq = new THREE.Quaternion().setFromAxisAngle(headDir, headYaw).multiply(new THREE.Quaternion().setFromUnitVectors(Y, headDir));
   setWorld(name("", "Head"), hq.multiply(rest.get(name("", "Head"))!.world));
+  scene.updateMatrixWorld(true);
+
+  // ---- fingers: curled about the line of the knuckles; flat open hands look like a shop dummy ----
+  for (const [i, s] of [[0, "R"], [1, "L"]] as const) {
+    const a = rest.get(name(s, "Finger1")), z = rest.get(name(s, "Finger4")), tip = rest.get(name(s, "Finger21"));
+    if (!a || !z || !tip) continue;
+    const axis = z.at.clone().sub(a.at).normalize();
+    const along = tip.at.clone().sub(rest.get(name(s, "Finger2"))!.at);
+    const inward = new THREE.Vector3(s === "L" ? -1 : 1, 0, 0); // toward the body in the rest pose
+    const sign = along.clone().applyAxisAngle(axis, 0.3).dot(inward) > along.dot(inward) ? 1 : -1;
+    const shape = fingers[i];
+    for (const f of [1, 2, 3, 4]) {
+      const curl = shape === "fist" ? 1.25 : shape === "open" ? 0.1 : shape === "point" ? (f === 1 ? 0.04 : 1.2) : 0.22 + f * 0.07;
+      for (const j of ["", "1", "2"]) {
+        const b = rest.get(name(s, `Finger${f}${j}`));
+        if (!b) continue;
+        const turn = new THREE.Quaternion().setFromAxisAngle(axis, sign * curl * (j === "" ? 0.8 : 1));
+        b.bone.quaternion.copy(b.local).multiply(b.world.clone().invert().multiply(turn).multiply(b.world));
+      }
+    }
+  }
   scene.updateMatrixWorld(true);
 
   // ---- face ----

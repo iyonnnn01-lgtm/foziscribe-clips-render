@@ -76,7 +76,9 @@ const handsAt = (frame: number, keys: Key<PoseName | Pose>[], easing: (t: number
     if (frame < k.at - dur) break;
     from = to;
     to = nameOf(k.value);
-    t = easing(Math.min(1, Math.max(0, (frame - k.at + dur) / dur)));
+    const x = Math.max(0, (frame - k.at + dur) / dur);
+    t = x >= 2.2 ? 1 : 1 - Math.exp(-4.2 * x) * Math.cos(5.2 * x); // spring: past the pose a little, then settle
+    void easing;
   }
   return [0, 1].map((i) => ({ from: ARMS[from][i], to: ARMS[to][i], t })) as Act["hands"];
 };
@@ -192,7 +194,7 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     const z = walk.from[1] + (walk.to[1] - walk.from[1]) * t;
     pos = [x, position[1], z];
     const dist = Math.hypot(walk.to[0] - walk.from[0], walk.to[1] - walk.from[1]) * t;
-    const stride = (child ? 0.5 : 0.7) * (o.scale ?? 1) * world;
+    const stride = 1.24 * dims.thigh * (o.scale ?? 1) * world; // the length of one step of the walk cycle
     walkPhase = (dist / stride) * Math.PI;
     walking = frame > walk.start && frame < walk.end;
     // Face the way you walk; after arriving, turn to `facing` over 6 frames.
@@ -211,13 +213,29 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     dims, sit,
     lean: pose.lean, tilt: pose.tilt, crouch: sit ? 0 : pose.crouch,
     walking, step: walkPhase,
+    // never frozen: the weight moves from foot to foot and the chest turns a little; more so while walking
+    sway: !alive || sit ? 0 : walking ? Math.sin(walkPhase) * 0.028 : Math.sin(frame / 41 + seed) * 0.022,
+    twist: !alive ? 0 : walking ? Math.sin(walkPhase) * 0.13 : Math.sin(frame / 57 + seed * 2) * 0.05 + (motion.hands[1][1] - motion.hands[0][1]) * 0.0012,
     headX: headPose.headX, headZ: headPose.headZ, headY: 0,
     breathe: alive ? Math.sin((frame / 30) * Math.PI * 0.77 + seed) : 0,
     hands,
     handShift: motion.hands.map((h) => [h[0] * k, h[1] * k, h[2] * k]) as Act["handShift"],
     footLift: [motion.feet[0] * k, motion.feet[1] * k],
   };
+  const late = handsAt(frame - 2, poses, ease);
+  act.hands = [act.hands[0], late[1]];
+  // hands travel on an arc, not a straight line
+  act.handShift = act.handShift!.map((v, i) => {
+    const h = act.hands[i], arc = h.from === h.to ? 0 : Math.sin(Math.PI * Math.min(1, Math.max(0, h.t)));
+    return [v[0] + (i ? 1 : -1) * arc * 0.07, v[1], v[2] + arc * 0.09];
+  }) as Act["handShift"];
   const sk = solve(act);
+  const shapeOf = (i: number) => {
+    const g = act.hands[i].to;
+    if (g === "point" || g === "up") return "point";
+    if (mood.name === "angry" || mood.name === "determined") return "fist";
+    return g === "hang" || g === "knee" || g === "hip" ? "relaxed" : "open";
+  };
 
   // face: ease from the previous expression into the new one, then add speech
   const rest = EXPR[mood.name === "neutral" || mood.name === "smile" ? (o.face ?? mood.name) : mood.name] ?? {};
@@ -259,7 +277,7 @@ export const Character: React.FC<CharacterProps> = ({ who, wear, position = [0, 
     <>
       <ContactShadow r={child ? 0.4 : 0.55} position={[pos[0], position[1], pos[2]]} />
       <group position={[pos[0] + motion.dx, position[1] + Math.max(0, lift), pos[2]]} rotation={[0, face, 0]} scale={[sc * (1 + squash * 0.5), sc * (1 - squash), sc * (1 + squash * 0.5)]}>
-        <Rocketbox id={o.avatar} wear={o} sk={sk} headYaw={headPose.headY} weights={weights} speech={speech} bones={bones} />
+        <Rocketbox id={o.avatar} wear={o} sk={sk} headYaw={headPose.headY} fingers={[shapeOf(0), shapeOf(1)]} weights={weights} speech={speech} bones={bones} />
       </group>
       {held.map((x, i) => {
         const kk = x.from === undefined ? 1 : interpolate(frame, [x.from, x.from + 3], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: easeBack });

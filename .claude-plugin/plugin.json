@@ -1,7 +1,7 @@
 {
   "name": "foziscribe-clips",
   "displayName": "foziscribe-Clips",
-  "version": "0.10.1",
+  "version": "0.11.0",
   "description": "Make vertical 9:16 3D explainer shorts end to end in Claude Code, in normal toon 3D or semi-realistic style: three topics, the script, your own voice file, word timing, a 3D world drawn in code, captions, render and a self-check. No AI image or video model draws the frames.",
   "keywords": ["video", "shorts", "animation", "remotion", "three.js", "foziscribe"]
 }

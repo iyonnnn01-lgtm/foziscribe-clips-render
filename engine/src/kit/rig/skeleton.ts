@@ -55,7 +55,7 @@ export const handGoal = (d: Dims, s: 1 | -1, name: string, sh: V, head: V, pelvi
     case "knee": return near(pelvis, d.hipW + 16 * u, 14 * u, d.thigh * 0.8, [s, 0, -0.5]);
     case "clap": return rel(-0.14, -0.16, 0.6, [s, -0.6, -0.2]);
     case "explain": return rel(0.42, -0.34, 0.56, [s, -0.6, -0.5]);
-    default: return rel(0.26, -0.95, 0.02, [s, 0, -0.6]); // hang
+    default: return rel(0.13, -0.95, 0.09, [s * 0.5, 0, -1]); // hang: close to the body, elbow softly bent
   }
 };
 
@@ -66,6 +66,8 @@ export type Act = {
   walking?: boolean;
   headX?: number; headY?: number; headZ?: number;
   breathe?: number;
+  sway?: number; // hips side to side, metres (weight shift)
+  twist?: number; // chest turn about the spine, radians
   handShift?: [V, V]; // metres
   footLift?: [number, number]; // metres
   /** [screen-left hand, screen-right hand]: blend from `from` to `to` by `t`. */
@@ -73,6 +75,7 @@ export type Act = {
 };
 
 export type Skeleton = {
+  twist: number;
   pelvis: V; chest: V; neck: V; head: V;
   shoulders: [V, V]; elbows: [V, V]; hands: [V, V];
   hips: [V, V]; knees: [V, V]; feet: [V, V];
@@ -84,14 +87,15 @@ export const solve = (act: Act): Skeleton => {
   const walk = act.walking ? act.step ?? 0 : 0;
   const bob = act.walking ? Math.abs(Math.cos(walk)) * 9 * u : 0;
   const hipY = act.sit ? d.shin + d.ankle + 12 * u : d.hip - (act.crouch ?? 0) * 200 * u + bob;
-  const pelvis: V = [0, hipY, 0];
+  const pelvis: V = [act.sway ?? 0, hipY, 0];
+  const tw = act.twist ?? 0;
   const up = unit([Math.sin(tilt), Math.cos(lean) * Math.cos(tilt), Math.sin(lean)]);
   const chest = add(pelvis, mul(up, d.torso * d.chestK));
   const neck = add(pelvis, mul(up, d.torso + (act.breathe ?? 0) * 3 * u));
   const headDir = unit([up[0] + Math.sin(act.headZ ?? 0) * 0.6, up[1], up[2] + Math.sin(act.headX ?? 0) * 0.5]);
   const head = add(neck, mul(headDir, d.neckToHead));
   const side = (i: number) => (i ? 1 : -1) as 1 | -1;
-  const shoulders = [0, 1].map((i) => add(chest, [side(i) * d.shoulder, -side(i) * Math.sin(tilt) * d.shoulder, 0])) as [V, V];
+  const shoulders = [0, 1].map((i) => add(chest, [side(i) * d.shoulder * Math.cos(tw), -side(i) * Math.sin(tilt) * d.shoulder, -side(i) * d.shoulder * Math.sin(tw)])) as [V, V];
   const arms = [0, 1].map((i) => {
     const s = side(i), h = act.hands[i];
     const a = handGoal(d, s, h.from, shoulders[i], head, pelvis), b = handGoal(d, s, h.to, shoulders[i], head, pelvis);
@@ -106,12 +110,12 @@ export const solve = (act: Act): Skeleton => {
     const s = side(i), ph = walk + (i ? Math.PI : 0);
     let foot: V = [s * d.footX, d.ankle, 0];
     if (act.sit) foot = [s * (d.hipW + 16 * u), d.ankle, d.thigh * 0.98];
-    else if (act.walking) foot = [s * d.hipW, d.ankle + Math.max(0, Math.cos(ph)) * d.shin * 0.34, Math.sin(ph) * d.thigh * 0.62];
+    else if (act.walking) foot = [s * d.hipW, d.ankle + Math.max(0, Math.cos(ph)) * d.shin * 0.34, (2 / Math.PI) * Math.asin(Math.sin(ph)) * d.thigh * 0.62] /* even speed: the planted foot does not slide */;
     if (act.footLift && !act.sit) foot = [foot[0], foot[1] + act.footLift[i], foot[2] + act.footLift[i] * 0.25];
     return joint(hips[i], foot, d.thigh, d.shin, [s * 0.28, 0, 1]);
   });
   return {
-    pelvis, chest, neck, head, shoulders,
+    twist: tw, pelvis, chest, neck, head, shoulders,
     elbows: [arms[0][0], arms[1][0]], hands: [arms[0][1], arms[1][1]],
     hips, knees: [legs[0][0], legs[1][0]], feet: [legs[0][1], legs[1][1]],
   };
